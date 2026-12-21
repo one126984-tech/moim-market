@@ -8,7 +8,7 @@ window.MOIM_CONFIG = {
   /* 1) 신청 받는 방법: 하나 이상 채우면 신청 버튼이 작동합니다 */
   contact: {
     formUrl:  '',   // 네이버폼·구글폼 주소. 채우면 신청 버튼이 이 폼으로 바로 연결됩니다
-    smsPhone: '',   // 신청 문자를 받을 번호. 예: '010-0000-0000'
+    smsPhone: '',   // 신청 문자를 받을 번호. 예: '010-8879-1236'
     telPhone: '',   // 전화 문의 번호
     kakaoUrl: ''    // 카카오톡 채널 채팅 주소. 예: 'https://pf.kakao.com/_xxxx/chat'
   },
