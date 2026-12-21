@@ -1,10 +1,11 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="친구야 놀자! — 본인인증 기반 안전한 소셜 액티비티 매칭. 미혼남녀 · 4050 · 시니어를 위한 추억 아지트.">
-<title>친구야 놀자! — 우리들의 소중한 추억 아지트</title>
+<meta name="description" content="낮 시간 노래방에서 두 시간 동안 편하게 이야기하는 동네 모임. 김포에서 첫 모임을 준비합니다.">
+<title>모임마켓 | 친구야, 같이 놀자!</title>
+<link rel="icon" href="./assets/images/moim-removebg-preview.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,39 +16,35 @@
 <body>
 
 <!-- 공지 바 -->
-<div class="notice-bar">
-  ✨ 신규 가입 시 첫 모임 수수료 0% — 본인인증 완료 후 자동 적용
-</div>
+<div class="notice-bar">시범 운영 중입니다. 첫 모임은 김포에서 준비하고 있습니다.</div>
 
 <!-- 헤더 -->
 <header class="site-header">
   <div class="container header-inner">
-    <a href="./index.html" class="brand" aria-label="모임마켓 홈" style="gap:8px; display:flex; align-items:center; text-decoration:none;">
-      <!-- 경로를 정확히 다시 한번 확인해주세요: assets/images/moim-removebg-preview.png -->
-      <img src="./assets/images/moim-removebg-preview.png" alt="로고"
-           style="height:35px; width:auto; display:block; object-fit:contain;">
-      <span class="font-brand" style="font-size:1.65rem; color:var(--c-soil); font-weight:400; line-height:1;">모임마켓</span>
+    <a href="./index.html" class="brand" aria-label="모임마켓 홈">
+      <img src="./assets/images/moim-removebg-preview.png" alt="" style="height:35px; width:auto; display:block;">
+      <span class="font-brand" style="font-size:1.65rem; line-height:1;">모임마켓</span>
     </a>
 
     <nav class="main-nav" aria-label="주 메뉴">
-      <a href="#tracks">우리 아지트</a>
+      <a href="#meet">모임 신청</a>
+      <a href="#how">진행 방법</a>
       <a href="#categories">놀이마켓</a>
-      <a href="#hosts">호스트</a>
-      <a href="#features">서비스 안내</a>
+      <a href="./lifestyle.html">생활 궁합</a>
+      <a href="#host-cta">호스트·노래방</a>
       <a href="#faq">도움말</a>
     </nav>
 
     <div class="header-actions">
       <div class="font-toggle" role="group" aria-label="글자 크기 조정">
-        <button data-scale="1" class="is-active" aria-label="기본 크기" title="기본 크기">가</button>
-        <button data-scale="1.15" aria-label="중간 크기" title="중간 크기"><span style="font-size:1.05rem;">가</span></button>
-        <button data-scale="1.3" aria-label="큰 크기" title="큰 크기"><span style="font-size:1.18rem;">가</span></button>
+        <button type="button" data-scale="1" aria-label="기본 크기">가</button>
+        <button type="button" data-scale="1.15" aria-label="중간 크기"><span style="font-size:1.05rem;">가</span></button>
+        <button type="button" data-scale="1.3" aria-label="큰 크기"><span style="font-size:1.18rem;">가</span></button>
       </div>
-      <a href="#" data-modal="login" class="btn-text">로그인</a>
-      <a href="#" data-modal="signup" class="btn-primary btn-sm">가입하기</a>
+      <button type="button" class="btn-primary btn-sm" data-apply="meet">신청하기</button>
     </div>
 
-    <button class="hamburger" aria-label="메뉴 열기" id="hamburger-btn">
+    <button type="button" class="hamburger" aria-label="메뉴 열기" id="hamburger-btn">
       <span></span><span></span><span></span>
     </button>
   </div>
@@ -56,74 +53,42 @@
 <!-- 모바일 메뉴 -->
 <div class="mobile-overlay" id="mobile-overlay"></div>
 <aside class="mobile-menu" id="mobile-menu" aria-label="모바일 메뉴">
-  <button class="close-btn" id="mobile-close-btn" aria-label="메뉴 닫기">✕</button>
+  <button type="button" class="close-btn" id="mobile-close-btn" aria-label="메뉴 닫기">✕</button>
+  <div class="menu-font">
+      <span>글자 크기</span>
+      <div class="font-toggle" role="group" aria-label="글자 크기 조정">
+        <button type="button" data-scale="1" aria-label="기본 크기">가</button>
+        <button type="button" data-scale="1.15" aria-label="중간 크기"><span style="font-size:1.05rem;">가</span></button>
+        <button type="button" data-scale="1.3" aria-label="큰 크기"><span style="font-size:1.18rem;">가</span></button>
+      </div>
+  </div>
   <nav>
-    <a href="#tracks">우리 아지트</a>
-    <a href="#categories">놀이마켓</a>
-    <a href="#hosts">호스트</a>
-    <a href="#features">서비스 안내</a>
-    <a href="#faq">도움말</a>
-    <a href="#" data-modal="login">로그인</a>
-    <a href="#" data-modal="signup">가입하기</a>
+      <a href="#meet">모임 신청</a>
+      <a href="#how">진행 방법</a>
+      <a href="#categories">놀이마켓</a>
+      <a href="./lifestyle.html">생활 궁합</a>
+      <a href="#host-cta">호스트·노래방</a>
+      <a href="#faq">도움말</a>
   </nav>
 </aside>
 
 <main>
 
-<!-- ═══════════════════════════════ 히어로 ═══════════════════════════════ -->
+<!-- 첫 화면 -->
 <section class="hero">
   <div class="container hero-inner">
-    <div class="hero-text reveal">
-      <div class="hero-badge">
-        <span>🍂</span>
-        <span>2026 봄, 추억 아지트가 문을 엽니다</span>
-      </div>
+    <div class="hero-text">
       <h1 class="hero-title">
         친구야,<br>
         <span class="hero-accent">같이 놀자!</span>
       </h1>
       <p class="hero-sub">
-        혼자가 익숙해진 시대에도, 따뜻한 하루는<br>
-        여전히 친구가 필요합니다.<br>
-        본인인증 기반 안전한 소셜 매칭으로<br>
-        평판 있는 호스트가 만드는 우리들의 아지트.
+        낮 시간 노래방에 모여 두 시간 동안 편하게 이야기합니다.
+        노래는 마지막에, 하고 싶은 분만 합니다.
       </p>
       <div class="hero-ctas">
-        <a href="#categories" class="btn-primary">
-          지금 모임 둘러보기
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </a>
-        <a href="#" data-modal="host" class="btn-secondary">호스트로 시작하기</a>
-      </div>
-      <div class="hero-trust">
-        <div class="trust-item">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2l8 4v6c0 5-3.5 9.5-8 10-4.5-.5-8-5-8-10V6l8-4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>실명 본인인증</span>
-        </div>
-        <div class="trust-item">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path d="M22 16.92v3a2 2 0 01-2.18 2 19.86 19.86 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.86 19.86 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>050 안심번호</span>
-        </div>
-        <div class="trust-item">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-          </svg>
-          <span>평판 차등 수수료</span>
-        </div>
-        <div class="trust-item">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path d="M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M12 3v2M12 19v2M5.6 18.4l1.4-1.4M17 7l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/>
-          </svg>
-          <span>시니어 친화 모드</span>
-        </div>
+        <a href="#meet" class="btn-primary">첫 모임 보기</a>
+        <a href="#how" class="btn-secondary">어떻게 진행되나요?</a>
       </div>
     </div>
 
@@ -246,368 +211,193 @@
   </div>
 </section>
 
-<!-- ═══════════════════════════════ 트랙 (3개 룸) ═══════════════════════════════ -->
-<section id="tracks" class="section">
+<!-- 모임 일정: 내용은 assets/js/config.js 에서 고칩니다 -->
+<section id="meet" class="section">
   <div class="container">
-    <div class="reveal">
-      <span class="section-tag">3 ROOMS · OUR HIDEOUTS</span>
-      <h2 class="section-title">우리 아지트, <span class="font-brand" style="color:var(--c-sunset-deep);font-size:1.1em;">세 곳</span></h2>
-      <p class="section-sub">연령대마다 어울리는 분위기와 놀이가 다르기에, 안전한 만남을 위해 세 개의 독립된 공간을 운영합니다.</p>
-    </div>
-
-    <div class="track-grid">
-      <article class="track-card track-young reveal reveal-d1">
-        <span class="track-emoji">☕️</span>
-        <h3>미혼남녀 룸</h3>
-        <p>2030 세대, 가벼운 만남부터 진지한 동행까지. 취향이 통하는 친구를 본인인증된 공간에서 만나보세요.</p>
-        <div class="track-stats">
-          <span><strong>4,820</strong>명 활동</span>
-          <span><strong>312</strong>개 모임</span>
-        </div>
-        <a href="#categories" class="track-link">들어가기 →</a>
-      </article>
-
-      <article class="track-card track-4050 reveal reveal-d2">
-        <span class="track-emoji">🌿</span>
-        <h3>4050 룸</h3>
-        <p>같은 추억을 공유하는 어른들의 아지트. 등산·여행·취미 동호회부터 진솔한 대화 모임까지.</p>
-        <div class="track-stats">
-          <span><strong>6,140</strong>명 활동</span>
-          <span><strong>485</strong>개 모임</span>
-        </div>
-        <a href="#categories" class="track-link">들어가기 →</a>
-      </article>
-
-      <article class="track-card track-senior reveal reveal-d3">
-        <span class="track-emoji">🌻</span>
-        <h3>시니어 룸</h3>
-        <p>건강한 만남과 새로운 친구. 글자 크기 확대·음성 안내가 자동 적용된 시니어 전용 공간입니다.</p>
-        <div class="track-stats">
-          <span><strong>3,260</strong>명 활동</span>
-          <span><strong>198</strong>개 모임</span>
-        </div>
-        <a href="#categories" class="track-link">들어가기 →</a>
-      </article>
-    </div>
+    <h2 class="section-title">지금 신청할 수 있는 모임</h2>
+    <p class="section-sub">신청하신 분들의 편한 시간을 모아 날짜를 정합니다.</p>
+    <div class="event-grid" id="event-grid"></div>
   </div>
 </section>
 
-<!-- ═══════════════════════════════ 카테고리 + 모임 ═══════════════════════════════ -->
-<section id="categories" class="section">
+<!-- 진행 방법 -->
+<section id="how" class="section">
   <div class="container">
-    <div class="reveal">
-      <span class="section-tag">PLAY MARKET · 놀이마켓</span>
-      <h2 class="section-title">오늘은 어떤 <span class="font-brand" style="color:var(--c-sunset-deep);font-size:1.1em;">놀이</span> 할까?</h2>
-      <p class="section-sub">호스트들이 직접 기획한 놀이를 한자리에. 카테고리를 눌러 모임을 살펴보세요.</p>
-    </div>
-
-    <div class="cat-grid reveal reveal-d1">
-      <a href="#" class="cat-card" data-cat="all">
-        <span class="emoji">🎲</span>
-        <div class="title">전체</div>
-        <div class="count">995개</div>
-      </a>
-      <a href="#" class="cat-card" data-cat="bus">
-        <span class="emoji">🚌</span>
-        <div class="title">버스 여행</div>
-        <div class="count">142개</div>
-      </a>
-      <a href="#" class="cat-card" data-cat="camp">
-        <span class="emoji">🏕</span>
-        <div class="title">1박 2일</div>
-        <div class="count">87개</div>
-      </a>
-      <a href="#" class="cat-card" data-cat="golf">
-        <span class="emoji">⛳️</span>
-        <div class="title">파크골프</div>
-        <div class="count">214개</div>
-      </a>
-      <a href="#" class="cat-card" data-cat="bowl">
-        <span class="emoji">🎳</span>
-        <div class="title">볼링</div>
-        <div class="count">96개</div>
-      </a>
-      <a href="#" class="cat-card" data-cat="coffee">
-        <span class="emoji">☕️</span>
-        <div class="title">관심사 모임</div>
-        <div class="count">328개</div>
-      </a>
-      <a href="#" class="cat-card" data-cat="music">
-        <span class="emoji">🎵</span>
-        <div class="title">음악·공연</div>
-        <div class="count">76개</div>
-      </a>
-      <a href="#" class="cat-card" data-cat="walk">
-        <span class="emoji">🥾</span>
-        <div class="title">산책·트레킹</div>
-        <div class="count">181개</div>
-      </a>
-      <a href="#" class="cat-card" data-cat="cook">
-        <span class="emoji">🍳</span>
-        <div class="title">요리·맛집</div>
-        <div class="count">154개</div>
-      </a>
-      <a href="#" class="cat-card" data-cat="study">
-        <span class="emoji">📚</span>
-        <div class="title">함께 배우기</div>
-        <div class="count">62개</div>
-      </a>
-    </div>
-
-    <!-- 인기 모임 결과 -->
-    <div class="event-grid" id="event-grid">
-      <article class="event-card reveal" data-cat="bus golf">
-        <div class="event-thumb t-bus">🚌
-          <span class="safe-badge">★ 안심 동행</span>
-        </div>
-        <div class="event-body">
-          <div class="event-meta"><span>🌿 4050 · 경기</span><span>05.08 · 토</span></div>
-          <h4>강화도 봄꽃 버스여행, 오랜만에 친구처럼</h4>
-          <p class="desc">유채꽃 만개한 강화도 일대를 함께 걷고, 점심·차를 나눕니다. 정원 28명, 안전요원 2명 동행.</p>
-          <div class="event-foot">
-            <span class="event-host">👤 박**(아지트지기)</span>
-            <span class="event-price">₩48,000</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="event-card reveal reveal-d1" data-cat="camp">
-        <div class="event-thumb t-camp">🏕
-          <span class="safe-badge">★ 안심 동행</span>
-        </div>
-        <div class="event-body">
-          <div class="event-meta"><span>☕️ 미혼 · 강원</span><span>05.15 · 토~일</span></div>
-          <h4>인제 자작나무 숲 1박 2일, 모닥불과 보드게임</h4>
-          <p class="desc">텐트 1인 1동·식사 4끼 포함. 호스트 5년차 캠핑 전문가, 100% 만족 후기.</p>
-          <div class="event-foot">
-            <span class="event-host">👤 김**(아지트지기)</span>
-            <span class="event-price">₩189,000</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="event-card reveal reveal-d2" data-cat="golf">
-        <div class="event-thumb t-golf">⛳️</div>
-        <div class="event-body">
-          <div class="event-meta"><span>🌻 시니어 · 부산</span><span>05.10 · 일</span></div>
-          <h4>해운대 파크골프 친선전 — 초보 환영</h4>
-          <p class="desc">9홀 두 라운드. 장비 무료 대여, 초보자 1:1 코치 배정. 끝나고 한식 점심 함께.</p>
-          <div class="event-foot">
-            <span class="event-host">👤 정**(호스트)</span>
-            <span class="event-price">₩25,000</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="event-card reveal" data-cat="bowl">
-        <div class="event-thumb t-bowl">🎳</div>
-        <div class="event-body">
-          <div class="event-meta"><span>☕️ 미혼 · 서울</span><span>05.12 · 화 저녁</span></div>
-          <h4>볼링 + 치맥 번개, 평일 저녁의 작은 일탈</h4>
-          <p class="desc">3게임 + 치킨/맥주 1세트. 처음 오신 분 50% 이상 — 부담 없이 오세요.</p>
-          <div class="event-foot">
-            <span class="event-host">👤 이**(호스트)</span>
-            <span class="event-price">₩35,000</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="event-card reveal reveal-d1" data-cat="coffee">
-        <div class="event-thumb t-coffee">☕️
-          <span class="safe-badge">★ 안심 동행</span>
-        </div>
-        <div class="event-body">
-          <div class="event-meta"><span>🌿 4050 · 서울</span><span>매주 수</span></div>
-          <h4>독립서점 산책 클럽 — 책과 커피와 동네</h4>
-          <p class="desc">수요일 오후 2시간. 매주 다른 독립서점을 함께 둘러보고 한 권씩 골라 옵니다.</p>
-          <div class="event-foot">
-            <span class="event-host">👤 윤**(아지트지기)</span>
-            <span class="event-price">₩15,000</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="event-card reveal reveal-d2" data-cat="music">
-        <div class="event-thumb t-music">🎵</div>
-        <div class="event-body">
-          <div class="event-meta"><span>🌻 시니어 · 인천</span><span>05.18 · 토</span></div>
-          <h4>7080 추억의 가요무대, 우리 함께 부르는 노래</h4>
-          <p class="desc">노래방·반주기 완비 룸 대관. 마이크 두 개, 다과 무제한.</p>
-          <div class="event-foot">
-            <span class="event-host">👤 한**(호스트)</span>
-            <span class="event-price">₩18,000</span>
-          </div>
-        </div>
-      </article>
-    </div>
+    <h2 class="section-title">이렇게 진행합니다</h2>
+    <ol class="how-list">
+      <li class="how-step"><span class="how-no">1</span><div><h3>신청</h3><p>이름이나 별명, 전화번호, 편한 시간을 보내 주세요.</p></div></li>
+      <li class="how-step"><span class="how-no">2</span><div><h3>일정 안내</h3><p>인원이 모이면 운영자가 날짜와 장소를 알려드립니다.</p></div></li>
+      <li class="how-step"><span class="how-no">3</span><div><h3>2시간 대화</h3><p>진행자가 주제를 열고, 돌아가며 편하게 이야기합니다.</p></div></li>
+      <li class="how-step"><span class="how-no">4</span><div><h3>노래와 인사</h3><p>마지막에 원하는 분만 노래하고 가볍게 헤어집니다.</p></div></li>
+    </ol>
   </div>
 </section>
 
-<!-- ═══════════════════════════════ 호스트 ═══════════════════════════════ -->
-<section id="hosts" class="section">
-  <div class="container">
-    <div class="reveal">
-      <span class="section-tag">SAFE HOSTS · 인증된 아지트지기</span>
-      <h2 class="section-title">평판으로 만든 <span class="font-brand" style="color:var(--c-sunset-deep);font-size:1.1em;">신뢰</span></h2>
-      <p class="section-sub">본인인증 + 무사고 모임 5회 이상 달성 시 부여되는 <strong>안심 동행 마크 ★</strong>. 평판이 높을수록 수수료도 낮아집니다.</p>
-    </div>
-
-    <div class="host-grid">
-      <article class="host-card reveal reveal-d1">
-        <div class="host-avatar">👨🏻‍🌾</div>
-        <div class="host-info">
-          <h4>박**, 아지트지기 <span class="safe-badge" style="position:static">★</span></h4>
-          <div class="host-tags">버스여행 · 4050 · 경기/인천</div>
-          <div class="host-rating"><span class="star">★ ★ ★ ★ ★</span> 4.92 · 무사고 38회</div>
-        </div>
-      </article>
-
-      <article class="host-card reveal reveal-d2">
-        <div class="host-avatar">🧑🏻‍🏫</div>
-        <div class="host-info">
-          <h4>김**, 아지트지기 <span class="safe-badge" style="position:static">★</span></h4>
-          <div class="host-tags">캠핑 · 1박2일 · 강원</div>
-          <div class="host-rating"><span class="star">★ ★ ★ ★ ★</span> 4.88 · 무사고 21회</div>
-        </div>
-      </article>
-
-      <article class="host-card reveal reveal-d3">
-        <div class="host-avatar">👩🏻‍🦳</div>
-        <div class="host-info">
-          <h4>정**, 아지트지기 <span class="safe-badge" style="position:static">★</span></h4>
-          <div class="host-tags">파크골프 · 시니어 · 부산</div>
-          <div class="host-rating"><span class="star">★ ★ ★ ★ ★</span> 4.95 · 무사고 52회</div>
-        </div>
-      </article>
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════════════════════ 특징 ═══════════════════════════════ -->
+<!-- 안심 약속 -->
 <section id="features" class="section">
   <div class="container">
-    <div class="reveal">
-      <span class="section-tag">WHY WE'RE DIFFERENT</span>
-      <h2 class="section-title">친구야 놀자가 다른 이유</h2>
-      <p class="section-sub">우리는 만남의 양보다 안전과 진심을 먼저 봅니다.</p>
-    </div>
-
+    <h2 class="section-title">처음 만나는 자리라 꼭 지킵니다</h2>
+    <p class="section-sub">참가하는 모든 분께 똑같이 적용합니다.</p>
     <div class="feature-grid">
-      <article class="feature-card reveal reveal-d1">
-        <div class="feature-icon">🛡</div>
-        <h4>실명 본인인증 의무화</h4>
-        <p>가입 시 PASS / 토스 본인인증으로 신원을 검증합니다. 미성년자·중복가입은 원천 차단됩니다.</p>
+      <article class="feature-card reveal">
+        <div class="feature-icon" aria-hidden="true">🌞</div>
+        <h3>낮 시간, 열린 장소</h3>
+        <p>영업 중인 노래방에서 낮에 모입니다. 개인 집에서는 모이지 않습니다.</p>
       </article>
-
-      <article class="feature-card reveal reveal-d2">
-        <div class="feature-icon">📞</div>
-        <h4>050 안심번호 + 익명 통화</h4>
-        <p>전화번호를 공유하지 않아도 WebRTC와 050 가상번호로 안전하게 통화하고 채팅할 수 있습니다.</p>
+      <article class="feature-card reveal">
+        <div class="feature-icon" aria-hidden="true">📵</div>
+        <h3>연락처 비공개</h3>
+        <p>운영자가 다른 참가자에게 전화번호를 알려주지 않습니다.</p>
       </article>
-
-      <article class="feature-card reveal reveal-d3">
-        <div class="feature-icon">⭐️</div>
-        <h4>평판 차등 수수료</h4>
-        <p>일반 12% → 우수 9% → 인증 아지트지기 6%. 신뢰가 쌓일수록 호스트의 수익도 함께 자랍니다.</p>
+      <article class="feature-card reveal">
+        <div class="feature-icon" aria-hidden="true">🚫</div>
+        <h3>돈거래·권유 금지</h3>
+        <p>돈을 빌리거나 투자, 물건 판매, 종교를 권하면 바로 퇴장입니다.</p>
       </article>
-
-      <article class="feature-card reveal reveal-d4">
-        <div class="feature-icon">🔍</div>
-        <h4>시니어 친화 모드</h4>
-        <p>글자 크기 4단계 확대, 음성 안내, 큰 버튼 — 처음 쓰는 분도 어렵지 않게.</p>
+      <article class="feature-card reveal">
+        <div class="feature-icon" aria-hidden="true">👋</div>
+        <h3>부담 없이 그만두기</h3>
+        <p>한 번만 와도 괜찮습니다. 이유를 묻지 않습니다.</p>
       </article>
     </div>
   </div>
 </section>
 
-<!-- ═══════════════════════════════ 후기 ═══════════════════════════════ -->
-<section id="reviews" class="section">
+<!-- 연령대별 -->
+<section id="tracks" class="section">
   <div class="container">
-    <div class="reveal">
-      <span class="section-tag">REAL VOICES · 진짜 후기</span>
-      <h2 class="section-title">아지트에서 다시 만난 사람들</h2>
-    </div>
-
-    <div class="review-grid">
-      <article class="review-card reveal reveal-d1">
-        <p class="review-quote">"혼자 산 지 십년 만에 모르는 사람들과 1박 2일을 갔어요. 캠프파이어 앞에서 웃는 제 모습을 보고 가족이 더 놀라더라고요."</p>
-        <div class="review-author">
-          <span class="avatar">👩</span>
-          <span><strong style="color:var(--c-soil)">최**</strong> · 4050 · 서울</span>
-          <span class="review-stars">★ ★ ★ ★ ★</span>
-        </div>
+    <h2 class="section-title">또래끼리 모입니다</h2>
+    <p class="section-sub">신청하신 연령대에 맞춰 모임을 나눕니다.</p>
+    <div class="track-grid">
+      <article class="track-card track-young reveal">
+        <span class="track-emoji" aria-hidden="true">☕️</span>
+        <h3>2030 룸</h3>
+        <p>퇴근 후나 주말에 취미가 통하는 친구를 만나는 자리입니다.</p>
+        <button type="button" class="track-link" data-apply="interest" data-topic="2030 룸 모임">20~30대 모임 신청</button>
       </article>
-
-      <article class="review-card reveal reveal-d2">
-        <p class="review-quote">"파크골프 한 번 같이 친 분과 한 달째 매주 만나요. 안심 마크가 있어서 처음 만남이 무섭지 않았어요."</p>
-        <div class="review-author">
-          <span class="avatar">🧓</span>
-          <span><strong style="color:var(--c-soil)">홍**</strong> · 시니어 · 부산</span>
-          <span class="review-stars">★ ★ ★ ★ ★</span>
-        </div>
+      <article class="track-card track-4050 reveal">
+        <span class="track-emoji" aria-hidden="true">🌿</span>
+        <h3>4050 룸</h3>
+        <p>비슷한 시절을 지나온 사람들과 취미와 사는 이야기를 나눕니다.</p>
+        <button type="button" class="track-link" data-apply="interest" data-topic="4050 룸 모임">40~50대 모임 신청</button>
       </article>
-
-      <article class="review-card reveal reveal-d3">
-        <p class="review-quote">"호스트로 등록한 지 6개월. 평판 등급이 오르면서 수수료가 6%까지 내려갔어요. 작은 모임도 부담 없이 운영합니다."</p>
-        <div class="review-author">
-          <span class="avatar">👨</span>
-          <span><strong style="color:var(--c-soil)">윤**</strong> · 호스트 · 서울</span>
-          <span class="review-stars">★ ★ ★ ★ ★</span>
-        </div>
+      <article class="track-card track-senior reveal">
+        <span class="track-emoji" aria-hidden="true">🌻</span>
+        <h3>시니어 룸</h3>
+        <p>낮 시간에 천천히, 편안하게 새 친구를 사귑니다.</p>
+        <button type="button" class="track-link" data-apply="interest" data-topic="시니어 룸 모임">60대 이상 모임 신청</button>
       </article>
     </div>
   </div>
 </section>
 
-<!-- ═══════════════════════════════ 호스트 CTA ═══════════════════════════════ -->
+<!-- 놀이마켓 -->
+<section id="categories" class="section">
+  <div class="container">
+    <h2 class="section-title">다음엔 어떤 놀이를 할까요?</h2>
+    <p class="section-sub">하고 싶은 놀이를 눌러 알려 주세요. 관심 있는 분이 모이면 모임을 엽니다.</p>
+    <div class="cat-grid">
+      <button type="button" class="cat-card" data-apply="interest" data-topic="노래방 속풀이">
+        <span class="emoji" aria-hidden="true">🎤</span>
+        <span class="title">노래방 속풀이</span>
+      </button>
+      <button type="button" class="cat-card" data-apply="interest" data-topic="파크골프">
+        <span class="emoji" aria-hidden="true">⛳️</span>
+        <span class="title">파크골프</span>
+      </button>
+      <button type="button" class="cat-card" data-apply="interest" data-topic="산책·트레킹">
+        <span class="emoji" aria-hidden="true">🥾</span>
+        <span class="title">산책·트레킹</span>
+      </button>
+      <button type="button" class="cat-card" data-apply="interest" data-topic="차와 대화">
+        <span class="emoji" aria-hidden="true">☕️</span>
+        <span class="title">차와 대화</span>
+      </button>
+      <button type="button" class="cat-card" data-apply="interest" data-topic="요리·맛집">
+        <span class="emoji" aria-hidden="true">🍳</span>
+        <span class="title">요리·맛집</span>
+      </button>
+      <button type="button" class="cat-card" data-apply="interest" data-topic="볼링">
+        <span class="emoji" aria-hidden="true">🎳</span>
+        <span class="title">볼링</span>
+      </button>
+      <button type="button" class="cat-card" data-apply="interest" data-topic="음악·공연">
+        <span class="emoji" aria-hidden="true">🎵</span>
+        <span class="title">음악·공연</span>
+      </button>
+      <button type="button" class="cat-card" data-apply="interest" data-topic="함께 배우기">
+        <span class="emoji" aria-hidden="true">📚</span>
+        <span class="title">함께 배우기</span>
+      </button>
+      <button type="button" class="cat-card" data-apply="interest" data-topic="바둑·장기">
+        <span class="emoji" aria-hidden="true">♟️</span>
+        <span class="title">바둑·장기</span>
+      </button>
+      <button type="button" class="cat-card" data-apply="interest" data-topic="사진">
+        <span class="emoji" aria-hidden="true">📷</span>
+        <span class="title">사진</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- 생활 궁합 안내 -->
+<section id="life-intro" class="section">
+  <div class="container life-banner">
+    <div>
+      <h2 class="section-title">나는 어떤 생활이 편할까?</h2>
+      <p>잠, 식사, 청소, 생활비처럼 함께 지낼 때 부딪히기 쉬운 아홉 가지를 짚어 봅니다. 답은 저장하지 않습니다.</p>
+    </div>
+    <a href="./lifestyle.html" class="btn-secondary">생활 궁합 알아보기</a>
+  </div>
+</section>
+
+<!-- 호스트·노래방 -->
 <section id="host-cta" class="section">
   <div class="container">
-    <div class="host-cta-card reveal">
-      <h2>당신의 경험으로<br>사람을 모으세요.</h2>
-      <p>등산을 잘 알면 등산 호스트, 노래를 좋아하면 노래방 호스트. 평판이 쌓일수록 수수료가 내려가고, 안심 동행 마크까지 받게 됩니다.</p>
-      <div class="host-cta-stats">
-        <div><strong>6%</strong><em>최저 수수료 (인증 아지트지기)</em></div>
-        <div><strong>D+3</strong><em>영업일 자동 정산</em></div>
-        <div><strong>24h</strong><em>운영진 모니터링</em></div>
+    <div class="host-cta-card">
+      <h2>모임을 이끌 분,<br>낮에 공간이 비는 노래방을 찾습니다</h2>
+      <p>대화를 편하게 이끄는 분이나 평일 낮 손님이 필요한 사장님이라면 연락 주세요. 조건은 직접 상의해 정합니다.</p>
+      <div class="hero-ctas" style="margin:0;">
+        <button type="button" class="btn-primary" data-apply="host" data-topic="호스트 희망">호스트 문의</button>
+        <button type="button" class="btn-primary" data-apply="host" data-topic="노래방 공간 제휴">노래방 제휴 문의</button>
       </div>
-      <a href="#" data-modal="host" class="btn-primary">
-        호스트 시작하기
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </a>
     </div>
   </div>
 </section>
 
-<!-- ═══════════════════════════════ FAQ ═══════════════════════════════ -->
+<!-- 도움말 -->
 <section id="faq" class="section">
   <div class="container">
-    <div class="reveal" style="text-align:center;">
-      <span class="section-tag">FAQ · 자주 묻는 질문</span>
-      <h2 class="section-title" style="margin-bottom:36px;">궁금한 점이 있으신가요?</h2>
-    </div>
-
+    <h2 class="section-title" style="text-align:center; margin-bottom:36px;">자주 묻는 질문</h2>
     <div class="faq-list">
-      <details class="faq-item reveal">
-        <summary>가입에 본인인증이 꼭 필요한가요?</summary>
-        <p>네, 친구야 놀자!는 안전을 가장 먼저 생각합니다. PASS·토스 본인인증으로 만 19세 이상 실명 회원만 가입할 수 있고, 한 사람당 한 계정만 만들 수 있습니다.</p>
+      <details class="faq-item">
+        <summary>회원가입을 해야 하나요?</summary>
+        <p>아니요. 지금은 가입 없이 신청만 받습니다.</p>
       </details>
-      <details class="faq-item reveal">
-        <summary>호스트가 되려면 어떻게 해야 하나요?</summary>
-        <p>회원가입 후 마이페이지의 '호스트 신청'을 누르고 운영진 검토를 받으시면 됩니다. 사업자가 아니어도 개인 호스트로 활동 가능하며, 정산 계좌만 등록하면 즉시 모임을 개설할 수 있습니다.</p>
+      <details class="faq-item">
+        <summary>혼자 가도 되나요?</summary>
+        <p>네. 처음부터 끝까지 진행자가 함께합니다.</p>
       </details>
-      <details class="faq-item reveal">
-        <summary>안심 동행 마크는 어떻게 받나요?</summary>
-        <p>본인인증 + 무사고 모임 5회 완료 시 자동 부여됩니다. 모임 종료 후 참가자가 신고하지 않고 평균 별점 4.0 이상인 모임이 5회 이상 누적되면 마크가 호스트 프로필에 표시됩니다.</p>
+      <details class="faq-item">
+        <summary>노래를 꼭 해야 하나요?</summary>
+        <p>아니요. 대화가 중심이고, 노래는 마지막에 원하는 분만 합니다.</p>
       </details>
-      <details class="faq-item reveal">
-        <summary>참가비 환불은 어떻게 되나요?</summary>
-        <p>모임 시작 7일 전까지는 100%, 3일 전까지는 50%, 24시간 전까지는 30% 환불됩니다. 호스트가 모임을 취소하면 언제든 100% 환불되며 결제 금액은 PG사 일정에 따라 영업일 기준 3~5일 내 입금됩니다.</p>
+      <details class="faq-item">
+        <summary>참가비는 언제 내나요?</summary>
+        <p>모임 당일 현장에서 냅니다. 미리 입금해 달라고 하지 않습니다.</p>
       </details>
-      <details class="faq-item reveal">
-        <summary>시니어 친화 모드는 어떻게 켜나요?</summary>
-        <p>화면 우측 상단 '가가가' 버튼으로 글자 크기를 4단계 조절할 수 있습니다. 가입 시 시니어 트랙을 선택하시면 음성 안내가 자동 활성화되고, 핵심 버튼이 더 크게 표시됩니다.</p>
+      <details class="faq-item">
+        <summary>못 가게 되면 어떻게 하나요?</summary>
+        <p>하루 전까지 알려 주시면 됩니다. 미리 낸 돈이 없으니 취소 비용도 없습니다.</p>
+      </details>
+      <details class="faq-item">
+        <summary>이성을 소개해 주는 곳인가요?</summary>
+        <p>아니요. 취미와 대화를 나누는 모임입니다. 결혼이나 이성 상대를 소개하지 않습니다.</p>
+      </details>
+      <details class="faq-item">
+        <summary>글자를 크게 볼 수 있나요?</summary>
+        <p>화면 위쪽이나 메뉴 안의 ‘가 가 가’ 버튼으로 세 단계로 바꿀 수 있습니다.</p>
       </details>
     </div>
   </div>
@@ -615,59 +405,51 @@
 
 </main>
 
-<!-- ═══════════════════════════════ 푸터 ═══════════════════════════════ -->
+<!-- 푸터 -->
 <footer class="site-footer">
   <div class="container">
     <div class="footer-top">
       <div class="footer-brand">
-        <span class="font-brand brand-name" style="font-size:1.5rem;">친구야 놀자!</span>
-        <p>우리들의 소중한 추억 아지트<br>본인인증 기반 소셜 액티비티 매칭 플랫폼<br><br>친구야놀자(주) · 대표 ○○○<br>서울시 ○○구 ○○로 00, 0층<br>사업자등록번호 000-00-00000<br>통신판매업신고 제2026-서울○○-0000호</p>
+        <span class="font-brand brand-name" style="font-size:1.5rem;">모임마켓</span>
+        <p>친구야, 같이 놀자!</p>
+        <p data-biz>운영자 정보 등록 준비 중</p>
       </div>
       <div class="footer-col">
-        <h5>서비스</h5>
+        <h5>모임</h5>
         <ul>
-          <li><a href="#tracks">우리 아지트</a></li>
-          <li><a href="#categories">놀이마켓</a></li>
-          <li><a href="#hosts">호스트 찾기</a></li>
-          <li><a href="#features">서비스 소개</a></li>
+          <li><a href="#meet">모임 신청</a></li>
+          <li><a href="#how">진행 방법</a></li>
+          <li><a href="./lifestyle.html">생활 궁합</a></li>
         </ul>
       </div>
       <div class="footer-col">
-        <h5>호스트</h5>
+        <h5>함께하기</h5>
         <ul>
-          <li><a href="#" data-modal="host">호스트 시작</a></li>
-          <li><a href="#">정산 안내</a></li>
-          <li><a href="#">평판·수수료</a></li>
-          <li><a href="#">게임 족보 상점</a></li>
+          <li><a href="#" data-apply="host">호스트 문의</a></li>
+          <li><a href="#" data-apply="host" data-topic="노래방 공간 제휴">노래방 제휴 문의</a></li>
         </ul>
       </div>
       <div class="footer-col">
-        <h5>고객센터 / 약관</h5>
+        <h5>안내</h5>
         <ul>
           <li><a href="#faq">자주 묻는 질문</a></li>
-          <li><a href="#">1:1 문의</a></li>
-          <li><a href="#"><strong style="color:#FFE095">개인정보처리방침</strong></a></li>
-          <li><a href="#">이용약관</a></li>
+          <li><a href="./privacy.html"><strong style="color:#FFE095">개인정보처리방침</strong></a></li>
         </ul>
       </div>
     </div>
-    <div class="footer-bottom">
-      &copy; 2026 친구야 놀자! All rights reserved. · 본 사이트는 데모 프로토타입입니다.
-    </div>
+    <div class="footer-bottom">&copy; 2026 모임마켓. 시범 운영 중인 서비스입니다.</div>
   </div>
 </footer>
 
-<!-- ═══════════════════════════════ 모달 ═══════════════════════════════ -->
+<!-- 신청 창 -->
 <div class="modal-overlay" id="modal-overlay" aria-hidden="true">
-  <div class="modal-card" id="modal-card" role="dialog" aria-modal="true"></div>
+  <div class="modal-card" id="modal-card" role="dialog" aria-modal="true" aria-label="안내 창"></div>
 </div>
 
-<!-- ═══════════════════════════════ 토스트 ═══════════════════════════════ -->
+<!-- 알림 문구 -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="./assets/js/config.js"></script>
 <script src="./assets/js/app.js"></script>
-
 </body>
 </html>
-
-

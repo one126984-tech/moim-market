@@ -1,4 +1,4 @@
-﻿/* ════════════════════════════════════════════════════════════════
+/* ════════════════════════════════════════════════════════════════
  * 친구야 놀자! — 디자인 시스템
  * 브랜드: 추억 아지트 — 따뜻하고 안전한 만남
  * 색상 모티브: 노을(코랄) · 솔(딥그린) · 꿀(허니골드) · 달빛(크림)
@@ -9,6 +9,7 @@
   --c-sunset: #FF8B5C;
   --c-sunset-deep: #E5683A;
   --c-sunset-soft: #FFCBA8;
+  --c-sunset-ink: #BF4A1E;   /* 흰 글씨 버튼용 진한 노을색 */
 
   --c-pine: #2F5D50;
   --c-pine-soft: #4F8073;
@@ -64,8 +65,8 @@ body {
  * ════════════════════════════════════════════════════════════════ */
 .notice-bar {
   background: linear-gradient(90deg, var(--c-sunset) 0%, var(--c-honey) 100%);
-  color: white;
-  font-size: 0.78rem;
+  color: var(--c-soil);
+  font-size: 0.9rem;
   text-align: center;
   padding: 8px 16px;
   font-weight: 500;
@@ -252,12 +253,12 @@ body {
   white-space: nowrap;
 }
 .btn-primary {
-  background: var(--c-sunset);
+  background: var(--c-sunset-ink);
   color: white;
   box-shadow: var(--shadow-warm);
 }
 .btn-primary:hover {
-  background: var(--c-sunset-deep);
+  background: #A33C15;
   transform: translateY(-2px);
   box-shadow: 0 12px 32px rgba(255, 139, 92, 0.42);
 }
@@ -1084,3 +1085,124 @@ body {
 .reveal-d2 { transition-delay: 0.2s; }
 .reveal-d3 { transition-delay: 0.3s; }
 .reveal-d4 { transition-delay: 0.4s; }
+
+/* ════════════════════════════════════════════════════════════════
+ * 추가: 모임 신청 · 진행 방법 · 생활 궁합 · 개인정보
+ * ════════════════════════════════════════════════════════════════ */
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+body { word-break: keep-all; overflow-wrap: anywhere; }
+button { font-family: inherit; }
+:focus-visible { outline: 3px solid var(--c-pine); outline-offset: 3px; }
+h3:focus, .life-result:focus { outline: none; }
+.main-nav { gap: 22px; }
+.main-nav a { white-space: nowrap; }
+.section-sub { margin-bottom: 36px; }
+.btn-block { width: 100%; }
+.btn-primary:disabled { background: var(--c-soil-soft); box-shadow: none; cursor: not-allowed; transform: none; }
+.brand { gap: 8px; }
+.menu-font { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding: 0 16px; }
+.mobile-menu { visibility: hidden; transition: transform 0.28s ease, visibility 0.28s; overflow-y: auto; }
+.mobile-menu.is-open { visibility: visible; }
+.hamburger { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+.font-toggle button { min-width: 36px; min-height: 36px; }
+@media (max-width: 1120px) {
+  .main-nav, .header-actions .font-toggle { display: none; }
+  .hamburger { display: flex; }
+  .header-actions { margin-left: auto; }
+}
+
+@media (max-width: 480px) {
+  .header-inner { gap: 8px; }
+  .header-actions .btn-sm { padding: 9px 14px; }
+  .brand img { height: 30px !important; }
+  .brand .font-brand { font-size: min(1.65rem, 28px) !important; }
+}
+
+/* 모임 카드 */
+#meet { background: white; }
+.event-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); margin-top: 0; }
+.event-card { max-width: 560px; background: var(--c-cream); }
+.event-body { padding: 24px; }
+.event-card h3 { font-family: 'Gowun Batang', serif; font-size: 1.3rem; line-height: 1.4; margin: 0 0 8px; }
+.event-card .desc { font-size: 1rem; }
+.event-facts { margin: 0 0 20px; }
+.event-facts > div { display: flex; gap: 16px; padding: 8px 0; border-top: 1px solid var(--c-line); }
+.event-facts dt { width: 4.2em; flex-shrink: 0; color: var(--c-soil-soft); }
+.event-facts dd { margin: 0; font-weight: 600; }
+
+/* 진행 방법 */
+#how { background: var(--c-cream); }
+.how-list { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
+@media (max-width: 900px) { .how-list { grid-template-columns: 1fr; gap: 20px; } }
+.how-step { display: flex; gap: 14px; }
+.how-no { width: 40px; height: 40px; border-radius: 50%; background: var(--c-honey); font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.how-step h3 { margin: 4px 0 4px; font-size: 1.1rem; }
+.how-step p { margin: 0; color: var(--c-soil-soft); }
+
+.feature-card h3 { font-family: 'Gowun Batang', serif; font-size: 1.2rem; margin: 0 0 10px; }
+.feature-card p, #features .section-sub { color: rgba(255, 247, 232, 0.95); font-size: 1rem; }
+.track-card { min-height: 260px; }
+.track-card p { font-size: 1rem; color: var(--c-soil); }
+.track-link { border: none; cursor: pointer; font-size: 1rem; }
+.cat-card { width: 100%; font-size: 1rem; }
+.cat-card .title { display: block; }
+
+/* 생활 궁합 안내 */
+#life-intro { background: var(--c-pine-mist); padding: 56px 0; }
+.life-banner { display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+.life-banner p { margin: 0; max-width: 620px; }
+@media (max-width: 800px) { .life-banner { flex-direction: column; align-items: flex-start; } }
+#host-cta { padding-top: 90px; }
+.host-cta-card { background: linear-gradient(135deg, #BF4A1E 0%, #A33C15 100%); }
+.host-cta-card::before, .host-cta-card::after { content: none; }
+.host-cta-card .btn-primary { color: #A33C15; }
+.host-cta-card .btn-primary:hover { color: white; }
+.faq-item summary { font-size: 1.05rem; }
+.faq-item p { font-size: 1rem; }
+.footer-brand p { color: rgba(255, 247, 232, 0.8); font-size: 0.9rem; }
+.footer-col a { font-size: 0.95rem; color: rgba(255, 247, 232, 0.85); }
+.footer-bottom { color: rgba(255, 247, 232, 0.75); font-size: 0.85rem; }
+
+/* 신청 창 */
+.modal-card h3 { padding-right: 44px; }
+.modal-close { width: 44px; height: 44px; }
+.modal-card .modal-sub, .field-group label { font-size: 1rem; }
+.field { font-size: max(16px, 1rem); min-height: 48px; }
+.consent-box { background: var(--c-mist); border-radius: 14px; padding: 14px 16px; font-size: 0.9rem; }
+.consent-box ul { margin: 6px 0; padding-left: 1.2em; }
+.consent-box a { color: var(--c-sunset-ink); font-weight: 600; }
+.check-row { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0; }
+.check-row input { width: 22px; height: 22px; margin: 3px 0 0; flex-shrink: 0; accent-color: var(--c-pine); }
+.send-preview { background: var(--c-mist); border-radius: 14px; padding: 16px; font: inherit; white-space: pre-wrap; margin: 0 0 18px; user-select: text; }
+.send-actions { display: grid; gap: 10px; }
+.send-actions .btn-secondary { white-space: normal; }
+.send-note { font-size: 0.9rem; color: var(--c-soil-soft); margin: 14px 0 0; }
+.toast { width: max-content; max-width: calc(100vw - 32px); border-radius: 16px; font-size: 1rem; text-align: center; }
+
+/* 생활 궁합 · 개인정보 페이지 */
+.narrow { max-width: 760px; }
+.page-top { padding-top: 56px; }
+.life-q { border: none; border-top: 1px solid var(--c-line); margin: 0; padding: 26px 0; min-width: 0; }
+.life-q legend { float: left; width: 100%; font-size: 1.15rem; font-weight: 700; margin-bottom: 14px; }
+.life-no { color: var(--c-sunset-ink); margin-right: 10px; }
+.life-opt { clear: both; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 16px; margin-bottom: 8px; background: white; border: 2px solid var(--c-line); border-radius: 14px; cursor: pointer; }
+.life-opt:has(input:checked) { border-color: var(--c-pine); background: var(--c-pine-mist); }
+.life-opt input { width: 22px; height: 22px; margin: 0; flex-shrink: 0; accent-color: var(--c-pine); }
+.life-result { background: white; border-radius: 22px; padding: 28px; margin-top: 36px; scroll-margin-top: 96px; }
+.life-result h2 { font-family: 'Gowun Batang', serif; margin: 0 0 12px; }
+.life-row { display: flex; gap: 16px; padding: 14px 0; border-top: 1px solid var(--c-line); }
+.life-row strong { width: 5em; flex-shrink: 0; }
+.life-row span { display: block; font-weight: 600; }
+.life-row em { display: block; font-style: normal; color: var(--c-soil-soft); }
+.life-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.doc h2 { font-size: 1.15rem; margin: 32px 0 8px; }
+.doc p, .doc ul { margin: 0; }
+.doc ul { padding-left: 1.2em; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+@media print {
+  .notice-bar, .site-header, .mobile-menu, .site-footer, #life-form, .life-actions, .section-sub { display: none !important; }
+}
