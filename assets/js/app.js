@@ -128,8 +128,8 @@
   const ALL_AGES = ['20대', '30대', '40대', '50대', '60대', '70대 이상'];
   const KINDS = {
     meet: {
-      title: '모임 참가 신청', sub: '날짜와 장소가 정해지면 운영자가 연락드립니다.',
-      keep: '모임이 끝난 뒤 30일 안에 삭제', rules: true
+      title: '모임 참가 신청', sub: '지금은 돈을 내지 않습니다. 날짜가 정해지면 입금 계좌를 문자로 알려드립니다.',
+      keep: '모임이 끝난 뒤 30일 안에 삭제(입금·환불 기록은 5년)', rules: true
     },
     interest: {
       title: '관심 모임 알려주기', sub: '관심 있는 분이 모이면 모임을 열고 연락드립니다.',
@@ -140,8 +140,8 @@
       keep: '문의 처리 후 30일 안에 삭제', noAge: true
     },
     partner: {
-      title: '노래방 제휴 문의', sub: '확인한 뒤 운영자가 전화드립니다.',
-      keep: '문의 처리 후 30일 안에 삭제', noAge: true, shop: true
+      title: '제휴 노래방 등록', sub: '확인한 뒤 운영자가 전화드리고 매장을 찾아갑니다.',
+      keep: '제휴가 끝난 뒤 30일 안에 삭제', noAge: true, shop: true
     }
   };
 
@@ -189,8 +189,12 @@
           ? '<p class="picked">신청 모임<strong>' + esc(topic) + '</strong></p><input type="hidden" name="topic" value="' + esc(topic) + '">'
           : k.shop
             ? field('shop', '매장 이름', '예: 행복노래연습장', true) +
-              field('area', '지역', '예: 김포시 구래동', true) +
-              field('room', '가장 큰 방에 앉을 수 있는 인원', '예: 10명', false)
+              field('area', '매장 주소', '예: 김포시 구래동 000-0, 3층', true, 'maxlength="80"') +
+              '<p class="field-help">사이트에는 동네만 나옵니다.</p>' +
+              field('room', '가장 큰 방에 앉을 수 있는 인원', '예: 10명', true) +
+              field('fee', '평일 낮 방 요금', '예: 90분 2만 원, 2시간 2만 5천 원', false) +
+              '<div class="field-group"><label for="f-window">방문에 안이 보이는 유리창이 있나요?</label>' +
+                '<select class="field" id="f-window" name="window" required><option value="">선택해 주세요</option><option>있음</option><option>없음</option></select></div>'
             : field('topic', kind === 'lead' ? '이끌고 싶은 모임' : '하고 싶은 모임', '예: 파크골프', true, 'maxlength="60" value="' + esc(topic) + '"')) +
         field('name', '이름 또는 별명', '', true, 'maxlength="20" autocomplete="name"') +
         field('phone', '연락받을 전화번호', '010-0000-0000', true, 'type="tel" maxlength="14" autocomplete="tel"') +
@@ -208,14 +212,15 @@
         field('when', k.shop ? '방이 비는 요일과 시간' : '편한 요일과 시간', '예: 평일 오후 2시 이후', false) +
         '<div class="consent-box">' +
           '<strong>개인정보 수집 안내</strong>' +
-          '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : ', 연령대') + (seats ? ', 성별' : '') + (k.shop ? ', 매장 이름, 지역, 방 크기, 비는 시간' : ', 편한 시간') + '</li>' +
-          '<li>목적: 신청 확인과 일정 안내' + (seats ? ', 남녀 인원 맞추기' : '') + '</li>' +
+          '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : ', 연령대') + (seats ? ', 성별' : '') + (k.shop ? ', 매장 이름과 주소, 방 크기, 요금, 비는 시간' : ', 편한 시간') + '</li>' +
+          '<li>목적: ' + (k.shop ? '제휴 확인과 모임 진행' : '신청 확인과 일정 안내') + (k.rules ? ', 남녀 인원 맞추기, 참가비 확인과 환불' : '') + '</li>' +
           '<li>보관: ' + k.keep + '</li>' +
           '<li>동의하지 않을 수 있으며, 이 경우 신청이 어렵습니다.</li></ul>' +
           '<a href="./privacy.html" target="_blank" rel="noopener">개인정보처리방침 보기</a>' +
         '</div>' +
         '<label class="check-row"><input type="checkbox" name="agree" required><span>[필수] 만 19세 이상이며, 개인정보 수집에 동의합니다.</span></label>' +
         (k.rules ? '<label class="check-row"><input type="checkbox" name="rules" required><span>[필수] <a href="./rules.html" target="_blank" rel="noopener">모임 약속</a>을 읽었고 지키겠습니다.</span></label>' : '') +
+        (k.shop ? '<label class="check-row"><input type="checkbox" name="licensed" required><span>[필수] 노래연습장업 등록을 마친 매장입니다.</span></label>' : '') +
         '<button type="submit" class="btn-primary btn-block">다음</button>' +
       '</form>',
       (root) => {
@@ -228,10 +233,10 @@
           if (!/^0\d{8,10}$/.test(digits(get('phone')))) return toast('전화번호를 다시 확인해 주세요.');
           const lines = [
             '[모임마켓 ' + k.title + ']',
-            ...[['내용', 'topic'], ['매장', 'shop'], ['지역', 'area'], ['방 크기', 'room'], ['이름', 'name'],
+            ...[['내용', 'topic'], ['매장', 'shop'], ['주소', 'area'], ['방 크기', 'room'], ['방 요금', 'fee'], ['유리창', 'window'], ['이름', 'name'],
               ['전화', 'phone'], ['연령대', 'age'], ['성별', 'gender'], [k.shop ? '비는 시간' : '편한 시간', 'when']]
               .filter((r) => get(r[1])).map((r) => r[0] + ': ' + get(r[1])),
-            '만 19세 이상, 개인정보 수집 동의함' + (k.rules ? ', 모임 약속 동의함' : '')
+            '만 19세 이상, 개인정보 수집 동의함' + (k.rules ? ', 모임 약속 동의함' : '') + (k.shop ? ', 노래연습장업 등록 매장임' : '')
           ];
           openSend(lines.join('\n'));
         });
@@ -298,7 +303,7 @@
   if ($detail) {
     const no = parseInt(new URLSearchParams(location.search).get('no'), 10) || 1;
     const ev = EVENTS[no - 1] || EVENTS[0];
-    const mapUrl = ev && webUrl(ev.mapUrl);
+    const min = (ev && ev.minPeople) || 6;
     const steps = [
       ['10분', '인사', '진행자인 노래방 사장님이 이용 방법과 모임 약속을 안내합니다. 임시반장도 정합니다.'],
       ['55분', '대화', '임시반장이 순서를 챙기고, 돌아가며 편하게 이야기합니다.'],
@@ -310,12 +315,24 @@
       '<p class="section-sub">' + esc(ev.desc) + '</p>' +
       '<div class="detail-card">' +
         factList([['연령대', ageText(ev)], ['날짜', ev.date], ['시간', ev.time], ['지역', ev.area],
-          ['장소', ev.venue || '정해지면 신청하신 분께 알려드립니다'], ['만나는 곳', ev.meetAt], ['주차', ev.parking],
+          ['정확한 장소', '입금하신 분께 문자로 알려드립니다'], ['만나는 곳', ev.meetAt], ['주차', ev.parking],
           ['인원', ev.people], ['모집', seatText(ev)], ['참가비', ev.price], ['포함', ev.includes]]) +
-        (mapUrl ? '<a class="btn-secondary btn-block event-more" href="' + esc(mapUrl) + '" target="_blank" rel="noopener">지도 보기</a>' : '') +
         applyBtn(ev) +
         (TEL ? '<a class="btn-secondary btn-block event-more" href="tel:' + TEL + '">전화로 물어보기 ' + esc(PHONE) + '</a>' : '') +
       '</div>' +
+      '<h2 class="detail-h">신청부터 모임까지</h2>' +
+      '<ol class="plain-list">' +
+        '<li>신청 문자를 보냅니다. 이때는 돈을 내지 않습니다.</li>' +
+        '<li>날짜가 정해지면 입금 계좌를 문자로 알려드립니다.' + (PHONE ? ' 계좌 문자는 <span class="nowrap">' + esc(PHONE) + '</span>에서만 보냅니다.' : '') + '</li>' +
+        '<li>입금이 확인되면 노래방 이름과 주소를 문자로 보내드립니다.</li>' +
+        '<li>당일 노래방 건물 앞에서 만나 함께 들어갑니다.</li>' +
+      '</ol>' +
+      '<div class="refund-box"><h2>환불 안내</h2><ul class="plain-list">' +
+        '<li><strong>' + min + '명이 모이지 않으면</strong> 모임을 열지 않고 전액 돌려드립니다.</li>' +
+        '<li><strong>하루 전까지 취소하시면</strong> 전액 돌려드립니다.</li>' +
+        '<li>돌려드릴 돈은 3영업일 안에 보내드립니다.</li>' +
+        '<li>당일에 못 오시게 되면 바로 전화해 주세요.</li>' +
+      '</ul></div>' +
       '<h2 class="detail-h">90분은 이렇게 보냅니다</h2>' +
       '<ol class="time-list">' + steps.map((s) =>
         '<li><span class="time-min">' + s[0] + '</span><div><strong>' + s[1] + '</strong><p>' + s[2] + '</p></div></li>').join('') + '</ol>' +
@@ -323,11 +340,21 @@
         '<ul class="topic-list">' + ev.topics.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '') +
       '<h2 class="detail-h">미리 알아두세요</h2>' +
       '<ul class="plain-list">' +
-        '<li>참가비는 남녀가 같고, 당일 현장에서 냅니다. 미리 입금해 달라고 하지 않습니다.</li>' +
-        '<li>인원이 모자라면 미리 연락드리고 날짜를 다시 잡습니다.</li>' +
-        '<li>못 오시게 되면 하루 전까지 알려 주세요. 취소 비용은 없습니다.</li>' +
+        '<li>참가비는 남녀가 같습니다. 노래방비와 음료수가 들어 있어 따로 내실 돈은 없습니다.</li>' +
+        '<li>다른 번호에서 온 입금 요청에는 응하지 마세요.</li>' +
+        '<li>정확한 장소는 안전을 위해 사이트에 공개하지 않습니다.</li>' +
         '<li>술은 마시지 않습니다. <a href="./rules.html">모임 약속 보기</a></li>' +
       '</ul>';
+  }
+
+  // 제휴 노래방 목록 (partner.html): 동네만 보여 줍니다
+  const $partners = document.getElementById('partner-list');
+  if ($partners) {
+    const list = CFG.partners || [];
+    $partners.innerHTML = list.length
+      ? '<ul class="partner-list">' + list.map((p) => '<li><strong>' + esc(p.area) + '</strong><span>' +
+          [p.room, p.when].filter(Boolean).map(esc).join(' · ') + '</span></li>').join('') + '</ul>'
+      : '<p>첫 제휴 노래방을 모집하고 있습니다.</p>';
   }
 
   // 신청 버튼 전체 연결 (data-apply)
