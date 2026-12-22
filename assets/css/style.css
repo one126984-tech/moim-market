@@ -1239,3 +1239,12 @@ h3:focus, .life-result:focus { outline: none; }
 .picked strong { display: block; color: var(--c-soil); font-size: 1.05rem; }
 .text-btn { background: none; border: none; padding: 10px 0; min-height: 44px; color: var(--c-sunset-ink); font-size: 0.95rem; font-weight: 600; text-decoration: underline; cursor: pointer; text-align: left; }
 .check-row a { color: var(--c-sunset-ink); font-weight: 600; }
+
+/* 왜 노래방인가 */
+#why { background: var(--c-peach); }
+.why-lead { font-size: 1.1rem; color: var(--c-soil); max-width: 720px; }
+.why-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+@media (max-width: 800px) { .why-grid { grid-template-columns: 1fr; gap: 14px; } }
+.why-item { background: white; border-radius: 20px; padding: 26px 28px; }
+.why-item h3 { font-family: 'Gowun Batang', serif; font-size: 1.25rem; line-height: 1.4; margin: 0 0 6px; }
+.why-item p { margin: 0; color: var(--c-soil-soft); }
