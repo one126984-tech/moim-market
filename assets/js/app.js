@@ -171,11 +171,13 @@
     // 참가 신청은 모집 중인 모임에만 받습니다
     let ages = ALL_AGES;
     let topic = preset || '';
+    let seats = null;
     if (k.rules) {
       const ev = EVENTS.find((e) => !e.closed && e.title === topic) || EVENTS.find((e) => !e.closed);
       if (!ev) return openApply('interest', '다음 모임');
       topic = ev.title;
       if (ev.ages && ev.ages.length) ages = ev.ages;
+      seats = ev.seats;
     }
 
     openModal(
@@ -198,11 +200,16 @@
               ages.map((a) => '<option>' + esc(a) + '</option>').join('') + '</select>' +
             (k.rules ? '<button type="button" class="text-btn" data-other-age>다른 연령대이신가요? 열리면 연락받기</button>' : '') +
           '</div>') +
+        (seats ? '<div class="field-group"><label for="f-gender">성별</label>' +
+          '<select class="field" id="f-gender" name="gender" required><option value="">선택해 주세요</option>' +
+            Object.entries(seats).map(([g, s]) => s.신청 >= s.모집
+              ? '<option disabled>' + esc(g) + ' (마감)</option>' : '<option>' + esc(g) + '</option>').join('') +
+          '</select></div>' : '') +
         field('when', k.shop ? '방이 비는 요일과 시간' : '편한 요일과 시간', '예: 평일 오후 2시 이후', false) +
         '<div class="consent-box">' +
           '<strong>개인정보 수집 안내</strong>' +
-          '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : ', 연령대') + (k.shop ? ', 매장 이름, 지역, 방 크기, 비는 시간' : ', 편한 시간') + '</li>' +
-          '<li>목적: 신청 확인과 일정 안내</li>' +
+          '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : ', 연령대') + (seats ? ', 성별' : '') + (k.shop ? ', 매장 이름, 지역, 방 크기, 비는 시간' : ', 편한 시간') + '</li>' +
+          '<li>목적: 신청 확인과 일정 안내' + (seats ? ', 남녀 인원 맞추기' : '') + '</li>' +
           '<li>보관: ' + k.keep + '</li>' +
           '<li>동의하지 않을 수 있으며, 이 경우 신청이 어렵습니다.</li></ul>' +
           '<a href="./privacy.html" target="_blank" rel="noopener">개인정보처리방침 보기</a>' +
@@ -222,7 +229,7 @@
           const lines = [
             '[모임마켓 ' + k.title + ']',
             ...[['내용', 'topic'], ['매장', 'shop'], ['지역', 'area'], ['방 크기', 'room'], ['이름', 'name'],
-              ['전화', 'phone'], ['연령대', 'age'], [k.shop ? '비는 시간' : '편한 시간', 'when']]
+              ['전화', 'phone'], ['연령대', 'age'], ['성별', 'gender'], [k.shop ? '비는 시간' : '편한 시간', 'when']]
               .filter((r) => get(r[1])).map((r) => r[0] + ': ' + get(r[1])),
             '만 19세 이상, 개인정보 수집 동의함' + (k.rules ? ', 모임 약속 동의함' : '')
           ];
@@ -266,6 +273,8 @@
     const a = ev.ages || [];
     return a.length > 1 ? a[0].replace('대', '') + '~' + a[a.length - 1] : (a[0] || '');
   };
+  const seatText = (ev) => Object.entries(ev.seats || {}).map(([g, s]) =>
+    g + ' ' + s.모집 + '명' + (s.신청 >= s.모집 ? ' (마감)' : s.신청 > 0 ? ' (' + s.신청 + '명 신청)' : '')).join(', ');
   const applyBtn = (ev) => ev.closed
     ? '<button type="button" class="btn-primary btn-block" disabled>모집 마감</button>'
     : '<button type="button" class="btn-primary btn-block" data-apply="meet" data-topic="' + esc(ev.title) + '">참가 신청하기</button>';
@@ -278,7 +287,7 @@
         '<div class="event-body">' +
           '<h3>' + esc(ev.title) + '</h3>' +
           '<p class="desc">' + esc(ev.desc) + '</p>' +
-          factList([['연령대', ageText(ev)], ['지역', ev.area], ['날짜', ev.date], ['시간', ev.time], ['인원', ev.people], ['참가비', ev.price]]) +
+          factList([['연령대', ageText(ev)], ['지역', ev.area], ['날짜', ev.date], ['시간', ev.time], ['인원', ev.people], ['모집', seatText(ev)], ['참가비', ev.price], ['포함', ev.includes]]) +
           applyBtn(ev) +
           '<a class="btn-secondary btn-block event-more" href="./meeting.html?no=' + (i + 1) + '">자세히 보기</a>' +
         '</div>' +
@@ -302,7 +311,7 @@
       '<div class="detail-card">' +
         factList([['연령대', ageText(ev)], ['날짜', ev.date], ['시간', ev.time], ['지역', ev.area],
           ['장소', ev.venue || '정해지면 신청하신 분께 알려드립니다'], ['만나는 곳', ev.meetAt], ['주차', ev.parking],
-          ['인원', ev.people], ['참가비', ev.price], ['포함', ev.includes]]) +
+          ['인원', ev.people], ['모집', seatText(ev)], ['참가비', ev.price], ['포함', ev.includes]]) +
         (mapUrl ? '<a class="btn-secondary btn-block event-more" href="' + esc(mapUrl) + '" target="_blank" rel="noopener">지도 보기</a>' : '') +
         applyBtn(ev) +
         (TEL ? '<a class="btn-secondary btn-block event-more" href="tel:' + TEL + '">전화로 물어보기 ' + esc(PHONE) + '</a>' : '') +
@@ -314,7 +323,7 @@
         '<ul class="topic-list">' + ev.topics.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '') +
       '<h2 class="detail-h">미리 알아두세요</h2>' +
       '<ul class="plain-list">' +
-        '<li>참가비는 당일 현장에서 냅니다. 미리 입금해 달라고 하지 않습니다.</li>' +
+        '<li>참가비는 남녀가 같고, 당일 현장에서 냅니다. 미리 입금해 달라고 하지 않습니다.</li>' +
         '<li>인원이 모자라면 미리 연락드리고 날짜를 다시 잡습니다.</li>' +
         '<li>못 오시게 되면 하루 전까지 알려 주세요. 취소 비용은 없습니다.</li>' +
         '<li>술은 마시지 않습니다. <a href="./rules.html">모임 약속 보기</a></li>' +
