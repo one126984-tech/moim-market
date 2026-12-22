@@ -1,6 +1,6 @@
 {
   "id": "/",
-  "name": "모임마켓 - 친구야, 같이 놀자!",
+  "name": "모임마켓 - 말이 통하면, 친구입니다",
   "short_name": "모임마켓",
   "description": "같은 관심사로 이야기와 정보를 나누는 김포 50~60대 모임",
   "lang": "ko",
@@ -11,17 +11,17 @@
   "theme_color": "#FFF7E8",
   "icons": [
     {
-      "src": "/assets/images/icon-192.png",
+      "src": "/assets/images/icon-192.png?v=2",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/assets/images/icon-512.png",
+      "src": "/assets/images/icon-512.png?v=2",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "/assets/images/icon-512.png",
+      "src": "/assets/images/icon-512.png?v=2",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
