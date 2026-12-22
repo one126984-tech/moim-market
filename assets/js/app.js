@@ -173,11 +173,15 @@
     let topic = preset || '';
     let seats = null;
     if (k.rules) {
-      const ev = EVENTS.find((e) => !e.closed && e.title === topic) || EVENTS.find((e) => !e.closed);
+      const open = EVENTS.filter((e) => !e.closed && !e.waiting);
+      const ev = open.find((e) => e.title === topic) || open[0];
       if (!ev) return openApply('interest', '다음 모임');
       topic = ev.title;
       if (ev.ages && ev.ages.length) ages = ev.ages;
       seats = ev.seats;
+    } else {
+      const wait = EVENTS.find((e) => e.waiting && e.title === topic);
+      if (wait && wait.ages && wait.ages.length) ages = wait.ages;
     }
 
     openModal(
@@ -278,18 +282,23 @@
     const a = ev.ages || [];
     return a.length > 1 ? a[0].replace('대', '') + '~' + a[a.length - 1] : (a[0] || '');
   };
-  const seatText = (ev) => Object.entries(ev.seats || {}).map(([g, s]) =>
+  const badge = (ev) => '<span class="open-badge' + (ev.waiting ? ' is-waiting' : '') + '">' +
+    (ev.closed ? '마감' : ev.waiting ? '희망자 접수 중' : '모집 중') + '</span>';
+  const seatText = (ev) => ev.waiting ? '' : Object.entries(ev.seats || {}).map(([g, s]) =>
     g + ' ' + s.모집 + '명' + (s.신청 >= s.모집 ? ' (마감)' : s.신청 > 0 ? ' (' + s.신청 + '명 신청)' : '')).join(', ');
   const applyBtn = (ev) => ev.closed
     ? '<button type="button" class="btn-primary btn-block" disabled>모집 마감</button>'
+    : ev.waiting
+    ? '<button type="button" class="btn-primary btn-block" data-apply="interest" data-topic="' + esc(ev.title) + '">열리면 연락받기</button>'
     : '<button type="button" class="btn-primary btn-block" data-apply="meet" data-topic="' + esc(ev.title) + '">참가 신청하기</button>';
 
   const $events = document.getElementById('event-grid');
   if ($events) {
     $events.innerHTML = EVENTS.length ? EVENTS.map((ev, i) =>
       '<article class="event-card">' +
-        '<div class="event-thumb t-music" aria-hidden="true">' + esc(ev.emoji) + '</div>' +
+        '<div class="event-thumb ' + (ev.waiting ? 't-wait' : 't-music') + '" aria-hidden="true">' + esc(ev.emoji) + '</div>' +
         '<div class="event-body">' +
+          badge(ev) +
           '<h3>' + esc(ev.title) + '</h3>' +
           '<p class="desc">' + esc(ev.desc) + '</p>' +
           factList([['연령대', ageText(ev)], ['지역', ev.area], ['날짜', ev.date], ['시간', ev.time], ['인원', ev.people], ['모집', seatText(ev)], ['참가비', ev.price], ['포함', ev.includes]]) +
@@ -311,6 +320,7 @@
       ['10분', '마무리', '진행자가 마무리 인사를 합니다. 다음에 또 오실지는 집에 가서 정하세요.']
     ];
     $detail.innerHTML = !ev ? '<h1 class="section-title">다음 모임을 준비하고 있습니다</h1>' :
+      badge(ev) +
       '<h1 class="section-title">' + esc(ev.title) + '</h1>' +
       '<p class="section-sub">' + esc(ev.desc) + '</p>' +
       '<div class="detail-card">' +
@@ -320,9 +330,14 @@
         applyBtn(ev) +
         (TEL ? '<a class="btn-secondary btn-block event-more" href="tel:' + TEL + '">전화로 물어보기 ' + esc(PHONE) + '</a>' : '') +
       '</div>' +
+      ((ev.notes || []).length ? '<h2 class="detail-h">이 모임에서 꼭 지킬 것</h2>' +
+        '<ul class="plain-list">' + ev.notes.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '') +
       '<h2 class="detail-h">신청부터 모임까지</h2>' +
       '<ol class="plain-list">' +
-        '<li>신청 문자를 보냅니다. 이때는 돈을 내지 않습니다.</li>' +
+        (ev.waiting
+          ? '<li>‘열리면 연락받기’로 희망한다고 알려 주세요. 돈을 내지 않으며, 신청이 확정된 것도 아닙니다.</li>' +
+            '<li>희망하시는 분이 모이면 날짜를 정해 참가하실지 문자로 여쭙니다.</li>'
+          : '<li>신청 문자를 보냅니다. 이때는 돈을 내지 않습니다.</li>') +
         '<li>날짜가 정해지면 입금 계좌를 문자로 알려드립니다.' + (PHONE ? ' 계좌 문자는 <span class="nowrap">' + esc(PHONE) + '</span>에서만 보냅니다.' : '') + '</li>' +
         '<li>입금이 확인되면 노래방 이름과 주소를 문자로 보내드립니다.</li>' +
         '<li>당일 노래방 건물 앞에서 만나 함께 들어갑니다.</li>' +
@@ -345,7 +360,10 @@
         '<li>다른 번호에서 온 입금 요청에는 응하지 마세요.</li>' +
         '<li>정확한 장소는 안전을 위해 사이트에 공개하지 않습니다.</li>' +
         '<li>술은 마시지 않습니다. <a href="./rules.html">모임 약속 보기</a></li>' +
-      '</ul>';
+      '</ul>' +
+      (EVENTS.length > 1 ? '<h2 class="detail-h">다른 모임도 있습니다</h2>' + EVENTS.map((o, i) => o === ev ? '' :
+        '<a class="other-event" href="./meeting.html?no=' + (i + 1) + '"><span aria-hidden="true">' + esc(o.emoji) + '</span>' +
+        '<span><strong>' + esc(o.title) + '</strong>' + esc(o.time) + '</span></a>').join('') : '');
   }
 
   // 제휴 노래방 목록 (partner.html): 동네만 보여 줍니다

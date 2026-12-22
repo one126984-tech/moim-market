@@ -1260,3 +1260,13 @@ h3:focus, .life-result:focus { outline: none; }
 .partner-list span { color: var(--c-soil-soft); }
 .event-facts dt { width: 5.4em; }
 .faq-item a { color: var(--c-sunset-ink); font-weight: 600; }
+
+/* 낮모임 · 저녁모임 구분 */
+.event-body .open-badge { align-self: flex-start; margin-bottom: 8px; }
+#meeting-detail > .open-badge { margin-bottom: 10px; }
+.open-badge.is-waiting { background: var(--c-soil); }
+.event-thumb.t-wait { background: linear-gradient(140deg, #C9D3EA, #8FA0C8); }
+.other-event { display: flex; align-items: center; gap: 16px; background: white; border: 1px solid var(--c-line); border-radius: 18px; padding: 16px 20px; margin-bottom: 10px; color: var(--c-soil); text-decoration: none; }
+.other-event:hover { border-color: var(--c-sunset); }
+.other-event > span:first-child { font-size: 2rem; }
+.other-event strong { display: block; }
