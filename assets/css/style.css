@@ -1315,3 +1315,9 @@ h3:focus, .life-result:focus { outline: none; }
 .seat-box.is-sure .seat-bar i.is-w, .seat-box.is-sure .seat-legend i.is-w { background: #FFA777; border-color: #FFA777; }
 .seat-box.is-sure .seat-legend { color: white; }
 .seat-box.is-sure .seat-legend i { background: transparent; border-color: rgba(255,255,255,0.6); }
+
+/* 모집 현황 막대: 둥근 모서리 */
+.seat-box { border-radius: 24px; padding: 18px 20px; }
+.seat-bar { gap: 5px; }
+.seat-bar i { height: 18px; border-radius: 999px; }
+.seat-legend i { border-radius: 50%; }
