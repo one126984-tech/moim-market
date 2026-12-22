@@ -241,7 +241,7 @@
                 '<select class="field" id="f-window" name="window" required><option value="">선택해 주세요</option><option>있음</option><option>없음</option></select></div>'
             : field('topic', kind === 'lead' ? '이끌고 싶은 모임' : kind === 'suggest' ? '나누고 싶은 이야기' : '하고 싶은 모임', kind === 'suggest' ? '예: 텃밭 가꾸기, 손주 돌보기' : '예: 파크골프', true, 'maxlength="60" value="' + esc(topic) + '"')) +
         (job ? field('job', '하시는 일', '예: 식당, 화물 운전', true, 'maxlength="40"') : '') +
-        (wish ? pick('slot', '원하는 시간', ['낮', '저녁', '둘 다 좋아요']) + pick('room', '원하는 장소', ['노래방', '카페', '둘 다 좋아요']) +
+        (wish ? (picked.slot && picked.slot !== '미정' ? '' : pick('slot', '원하는 시간', ['낮', '저녁', '둘 다 좋아요'])) + pick('room', '원하는 장소', ['노래방', '카페', '둘 다 좋아요']) +
           '<p class="field-help">카페 모임은 노래방 모임에 한 번 이상 오신 분만 참가하실 수 있습니다.</p>' : '') +
         field('name', '이름 또는 별명', '', true, 'maxlength="20" autocomplete="name"') +
         field('phone', '연락받을 전화번호', '010-0000-0000', true, 'type="tel" maxlength="14" autocomplete="tel"') +
@@ -382,7 +382,7 @@
   if ($topics) {
     $topics.innerHTML = EVENTS.filter((ev) => ev.waiting).map((ev) =>
       '<article class="topic-card"><span class="topic-emoji" aria-hidden="true">' + esc(ev.emoji) + '</span>' +
-        '<h3>' + esc(ev.title) + '</h3><p>' + esc(ev.desc) + '</p>' +
+        '<h3>' + esc(ev.title) + '</h3><p class="topic-age">' + esc(ageText(ev)) + '</p><p>' + esc(ev.desc) + '</p>' +
         '<div class="topic-actions"><button type="button" class="btn-primary btn-sm" data-apply="interest" data-topic="' + esc(ev.title) + '">열리면 연락받기</button>' +
         moreLink(ev, 'topic-more') + '</div></article>').join('') +
       '<article class="topic-card is-new"><span class="topic-emoji" aria-hidden="true">✏️</span><h3>다른 주제 제안하기</h3>' +

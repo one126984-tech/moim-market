@@ -1339,6 +1339,7 @@ h3:focus, .life-result:focus { outline: none; }
 .topic-emoji { font-size: 2rem; line-height: 1; }
 .topic-card h3 { font-family: 'Gowun Batang', serif; font-size: 1.2rem; margin: 14px 0 6px; }
 .topic-card p { margin: 0 0 18px; color: var(--c-soil-soft); font-size: 1rem; }
+.topic-card .topic-age { margin: 0 0 8px; font-weight: 600; color: var(--c-pine); }
 .topic-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: auto; }
 .topic-actions .btn-sm { min-height: 44px; }
 .topic-more { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--c-pine); text-decoration: underline; text-underline-offset: 4px; }
