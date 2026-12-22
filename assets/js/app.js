@@ -219,7 +219,7 @@
           '<a href="./privacy.html" target="_blank" rel="noopener">개인정보처리방침 보기</a>' +
         '</div>' +
         '<label class="check-row"><input type="checkbox" name="agree" required><span>[필수] 만 19세 이상이며, 개인정보 수집에 동의합니다.</span></label>' +
-        (k.rules ? '<label class="check-row"><input type="checkbox" name="rules" required><span>[필수] <a href="./rules.html" target="_blank" rel="noopener">모임 약속</a>을 읽었고 지키겠습니다.</span></label>' : '') +
+        (k.rules ? '<label class="check-row"><input type="checkbox" name="rules" required><span>[필수] <a href="./rules.html" target="_blank" rel="noopener">모임 약속</a>을 지키겠습니다. 하루 전까지 취소하면 전액 환불되고, 당일 취소나 불참은 환불되지 않는 것을 확인했습니다.</span></label>' : '') +
         (k.shop ? '<label class="check-row"><input type="checkbox" name="licensed" required><span>[필수] 노래연습장업 등록을 마친 매장입니다.</span></label>' : '') +
         '<button type="submit" class="btn-primary btn-block">다음</button>' +
       '</form>',
@@ -236,7 +236,7 @@
             ...[['내용', 'topic'], ['매장', 'shop'], ['주소', 'area'], ['방 크기', 'room'], ['방 요금', 'fee'], ['유리창', 'window'], ['이름', 'name'],
               ['전화', 'phone'], ['연령대', 'age'], ['성별', 'gender'], [k.shop ? '비는 시간' : '편한 시간', 'when']]
               .filter((r) => get(r[1])).map((r) => r[0] + ': ' + get(r[1])),
-            '만 19세 이상, 개인정보 수집 동의함' + (k.rules ? ', 모임 약속 동의함' : '') + (k.shop ? ', 노래연습장업 등록 매장임' : '')
+            '만 19세 이상, 개인정보 수집 동의함' + (k.rules ? ', 모임 약속·환불 안내 동의함' : '') + (k.shop ? ', 노래연습장업 등록 매장임' : '')
           ];
           openSend(lines.join('\n'));
         });
@@ -331,7 +331,8 @@
         '<li><strong>' + min + '명이 모이지 않으면</strong> 모임을 열지 않고 전액 돌려드립니다.</li>' +
         '<li><strong>하루 전까지 취소하시면</strong> 전액 돌려드립니다.</li>' +
         '<li>돌려드릴 돈은 3영업일 안에 보내드립니다.</li>' +
-        '<li>당일에 못 오시게 되면 바로 전화해 주세요.</li>' +
+        '<li><strong>당일에 취소하시거나 오지 않으시면</strong> 돌려드리지 않습니다. 노래방 예약과 준비가 끝난 뒤이기 때문입니다.</li>' +
+        '<li>저희 사정으로 모임을 열지 못하면 당일이라도 전액 돌려드립니다.</li>' +
       '</ul></div>' +
       '<h2 class="detail-h">90분은 이렇게 보냅니다</h2>' +
       '<ol class="time-list">' + steps.map((s) =>
