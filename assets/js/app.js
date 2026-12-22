@@ -16,6 +16,12 @@
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
   ));
   const digits = (v) => String(v || '').replace(/[^0-9+]/g, '');
+  // 모집 인원 계산
+  const SHOW_FROM = 3;   // 신청이 이 숫자 이상일 때만 인원수를 보여 줍니다
+  const seatSum = (ev) => Object.values(ev.seats || {}).reduce((a, s) => (
+    { cap: a.cap + (s.모집 || 0), applied: a.applied + (s.신청 || 0), paid: a.paid + (s.입금 || 0) }
+  ), { cap: 0, applied: 0, paid: 0 });
+  const isFull = (ev) => { const s = seatSum(ev); return !ev.waiting && s.cap > 0 && s.applied >= s.cap; };
   const webUrl = (v) => (/^https?:\/\//i.test(v || '') ? v : '');
 
   const FORM_URL = webUrl(CONTACT.formUrl);
@@ -174,7 +180,7 @@
     let topic = preset || '';
     let seats = null;
     if (k.rules) {
-      const open = EVENTS.filter((e) => !e.closed && !e.waiting);
+      const open = EVENTS.filter((e) => !e.closed && !e.waiting && !isFull(e));
       const ev = open.find((e) => e.title === topic) || open[0];
       if (!ev) return openApply('interest', '다음 모임');
       topic = ev.title;
@@ -284,10 +290,31 @@
     return a.length > 1 ? a[0].replace('대', '') + '~' + a[a.length - 1] : (a[0] || '');
   };
   const badge = (ev) => '<span class="open-badge' + (ev.waiting ? ' is-waiting' : '') + '">' +
-    (ev.closed ? '마감' : ev.waiting ? '희망자 접수 중' : '모집 중') + '</span>';
+    (ev.closed || isFull(ev) ? '마감' : ev.waiting ? '희망자 접수 중' : '모집 중') + '</span>';
   const seatText = (ev) => ev.waiting ? '' : Object.entries(ev.seats || {}).map(([g, s]) =>
-    g + ' ' + s.모집 + '명' + (s.신청 >= s.모집 ? ' (마감)' : s.신청 > 0 ? ' (' + s.신청 + '명 신청)' : '')).join(', ');
-  const applyBtn = (ev) => ev.closed
+    g + ' ' + s.모집 + '명' + (s.신청 >= s.모집 ? ' (마감)' : seatSum(ev).applied >= SHOW_FROM ? ' (' + s.신청 + '명 신청)' : '')).join(', ');
+
+  // 모집 현황 막대: 신청이 적을 때는 숫자를 숨기고, 입금이 최소 인원을 넘어야 '확정'으로 나옵니다
+  function seatBar(ev) {
+    if (ev.waiting || ev.closed || !ev.seats) return '';
+    const { cap, applied, paid } = seatSum(ev);
+    const min = ev.minPeople || 6;
+    const shown = applied >= SHOW_FROM ? Math.min(applied, cap) : 0;
+    const left = cap - applied;
+    const msg = left <= 0 ? (paid >= min ? '모임 확정! 모집을 마감했습니다' : '자리가 모두 찼습니다. 입금 확인 중입니다')
+      : paid >= min ? '모임 확정! 남은 자리 ' + left + '명'
+      : applied >= min ? '지금 ' + applied + '명 신청, 입금 확인 중입니다'
+      : applied >= SHOW_FROM ? '지금 ' + applied + '명 신청, ' + (min - applied) + '명만 더 오시면 열립니다'
+      : '모집을 시작했습니다';
+    let cells = '';
+    for (let n = 1; n <= cap; n++) cells += '<i class="' + (n <= shown ? 'on' : '') + (n === min && n < cap ? ' min' : '') + '"></i>';
+    return '<div class="seat-box' + (paid >= min ? ' is-sure' : '') + '">' +
+      '<p class="seat-msg">' + msg + '</p>' +
+      '<div class="seat-bar" aria-hidden="true">' + cells + '</div>' +
+      '<p class="seat-note">' + min + '명이 모이면 열리고, ' + cap + '명까지 받습니다.' +
+        (shown && ev.seatsDate ? ' (' + esc(ev.seatsDate) + ' 기준)' : '') + '</p></div>';
+  }
+  const applyBtn = (ev) => ev.closed || isFull(ev)
     ? '<button type="button" class="btn-primary btn-block" disabled>모집 마감</button>'
     : ev.waiting
     ? '<button type="button" class="btn-primary btn-block" data-apply="interest" data-topic="' + esc(ev.title) + '">열리면 연락받기</button>'
@@ -303,7 +330,7 @@
           '<h3>' + esc(ev.title) + '</h3>' +
           '<p class="desc">' + esc(ev.desc) + '</p>' +
           factList([['연령대', ageText(ev)], ['지역', ev.area], ['날짜', ev.date], ['시간', ev.time], ['인원', ev.people], ['모집', seatText(ev)], ['참가비', ev.price], ['포함', ev.includes]]) +
-          applyBtn(ev) +
+          seatBar(ev) + applyBtn(ev) +
           '<a class="btn-secondary btn-block event-more" href="./meeting.html?no=' + (i + 1) + '">자세히 보기</a>' +
         '</div>' +
       '</article>').join('') : '<p class="empty-note">다음 모임을 준비하고 있습니다.</p>';
@@ -328,7 +355,7 @@
         factList([['연령대', ageText(ev)], ['날짜', ev.date], ['시간', ev.time], ['지역', ev.area],
           ['정확한 장소', '입금하신 분께 문자로 알려드립니다'], ['만나는 곳', ev.meetAt], ['주차', ev.parking],
           ['인원', ev.people], ['모집', seatText(ev)], ['참가비', ev.price], ['포함', ev.includes]]) +
-        applyBtn(ev) +
+        seatBar(ev) + applyBtn(ev) +
         (TEL ? '<a class="btn-secondary btn-block event-more" href="tel:' + TEL + '">전화로 물어보기 ' + esc(PHONE) + '</a>' : '') +
       '</div>' +
       ((ev.notes || []).length ? '<h2 class="detail-h">이 모임에서 꼭 지킬 것</h2>' +
@@ -409,6 +436,52 @@
     el.href = 'tel:' + TEL;
     el.textContent = el.dataset.tel || PHONE;
   });
+
+  // ──────────────────────────────────────────────
+  // 휴대전화에 앱처럼 추가하기 (data-install)
+  // ──────────────────────────────────────────────
+  let installEvent = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; });
+  window.addEventListener('appinstalled', () => { installEvent = null; toast('모임마켓을 추가했습니다.'); });
+  const isApp = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const $install = document.querySelectorAll('[data-install]');
+  if (isApp) $install.forEach((b) => { b.hidden = true; });
+
+  function installSteps() {
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const inApp = /KAKAOTALK|NAVER|Daangn|Karrot|towneers|Instagram|FBAN|FBAV|Line\//i.test(ua);
+    const own = ios ? '사파리' : '인터넷이나 크롬';
+    if (inApp) return {
+      sub: '지금 화면에서는 추가할 수 없습니다. ' + own + (ios ? '로' : '으로') + ' 다시 열어 주세요.',
+      steps: ['아래 단추로 주소를 복사합니다.', '휴대전화의 ' + own + ' 앱을 엽니다.', '주소창에 붙여넣고 들어가서 이 단추를 다시 누릅니다.'],
+      copy: true, kakao: /KAKAOTALK/i.test(ua)
+    };
+    if (ios) return { sub: '아이폰은 직접 눌러 추가합니다.', steps: ['공유 단추(네모에서 위로 나가는 화살표)를 누릅니다. 안 보이면 점 세 개를 먼저 누릅니다.', '목록을 위로 밀어 올려 아래쪽을 봅니다.', '<strong>홈 화면에 추가</strong>를 누르고 <strong>추가</strong>를 누릅니다.'] };
+    if (/SamsungBrowser/i.test(ua)) return { sub: '삼성 인터넷에서 추가하는 순서입니다.', steps: ['화면 아래쪽 <strong>줄 세 개(≡)</strong>를 누릅니다.', '<strong>현재 페이지 추가</strong>를 누릅니다.', '<strong>홈 화면</strong>을 고르고 <strong>추가</strong>를 누릅니다.'] };
+    if (/Android/i.test(ua)) return { sub: '크롬에서 추가하는 순서입니다.', steps: ['오른쪽 위 <strong>점 세 개</strong>를 누릅니다.', '<strong>홈 화면에 추가</strong> 또는 <strong>설치 및 바로가기 만들기</strong>를 누릅니다.', '<strong>설치</strong>나 <strong>추가</strong>를 누릅니다.'] };
+    return { sub: '휴대전화에서 이용할 수 있습니다.', steps: ['휴대전화의 인터넷 앱에서 <strong>moimmarket.com</strong>을 엽니다.', '메뉴의 <strong>휴대전화에 추가하기</strong>를 누릅니다.'], copy: true };
+  }
+  async function install() {
+    if (installEvent) {
+      const ev = installEvent;
+      installEvent = null;
+      ev.prompt();
+      return;
+    }
+    const s = installSteps();
+    openModal(
+      '<h3>휴대전화에 추가하기</h3><p class="modal-sub">바탕화면에 모임마켓 아이콘이 생겨 앱처럼 바로 열 수 있습니다. ' + s.sub + '</p>' +
+      '<ol class="install-steps">' + s.steps.map((t) => '<li>' + t + '</li>').join('') + '</ol>' +
+      (s.kakao ? '<a class="btn-primary btn-block" href="kakaotalk://web/openExternal?url=' + encodeURIComponent('https://moimmarket.com/') + '">다른 인터넷 앱으로 열기</a>' : '') +
+      (s.copy ? '<button type="button" class="btn-secondary btn-block event-more" data-copy-url>주소 복사하기</button>' : '') +
+      '<p class="send-note">어려우시면 ' + (PHONE ? '<a href="tel:' + TEL + '">' + esc(PHONE) + '</a>로 전화 주세요.' : '운영자에게 물어보세요.') + '</p>',
+      (root) => root.querySelector('[data-copy-url]')?.addEventListener('click', async () => {
+        toast(await copyText('https://moimmarket.com') ? '주소를 복사했습니다.' : 'moimmarket.com 을 직접 적어 주세요.');
+      })
+    );
+  }
+  $install.forEach((b) => b.addEventListener('click', () => { setMenu(false); install(); }));
 
   // ──────────────────────────────────────────────
   // 8) 생활 궁합 (lifestyle.html): 답은 저장·전송하지 않음
