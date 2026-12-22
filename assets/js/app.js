@@ -176,6 +176,11 @@
       ' placeholder="' + esc(example) + '" ' + (extra || 'maxlength="60"') + '></div>';
   }
 
+  // '1957~1977년생' → ['1957년생', …, '1977년생']
+  const bornYears = (ev) => {
+    const m = /(\d{4})\D+(\d{4})/.exec(ev.born || '');
+    return m ? Array.from({ length: m[2] - m[1] + 1 }, (_, i) => (+m[1] + i) + '년생') : null;
+  };
   const pick = (name, label, options) => '<div class="field-group"><label for="f-' + name + '">' + label + '</label>' +
     '<select class="field" id="f-' + name + '" name="' + name + '" required><option value="">선택해 주세요</option>' +
     options.map((t) => '<option>' + esc(t) + '</option>').join('') + '</select></div>';
@@ -200,6 +205,7 @@
     let ages = ALL_AGES;
     let topic = preset || '';
     let seats = null;   // 성별을 고르는 모임
+    let years = null;   // 출생연도를 고르는 모임
     const picked = EVENTS.find((e) => e.title === topic) || {};
     const note = picked.applyNote;
     const wish = kind === 'suggest' || (kind === 'interest' && picked.waiting);   // 원하는 시간과 장소를 고르는 신청
@@ -210,10 +216,12 @@
       if (!ev) return openApply('interest', '다음 모임');
       topic = ev.title;
       if (ev.ages && ev.ages.length) ages = ev.ages;
+      years = bornYears(ev);
       seats = ev.seats && ev;
     } else {
       const wait = EVENTS.find((e) => e.waiting && e.title === topic);
       if (wait && wait.ages && wait.ages.length) ages = wait.ages;
+      if (wait) years = bornYears(wait);
     }
 
     openModal(
@@ -238,9 +246,9 @@
         field('name', '이름 또는 별명', '', true, 'maxlength="20" autocomplete="name"') +
         field('phone', '연락받을 전화번호', '010-0000-0000', true, 'type="tel" maxlength="14" autocomplete="tel"') +
         (k.noAge ? '' :
-          '<div class="field-group"><label for="f-age">연령대</label>' +
-            '<select class="field" id="f-age" name="age" required><option value="">선택해 주세요</option>' +
-              ages.map((a) => '<option>' + esc(a) + '</option>').join('') + '</select>' +
+          '<div class="field-group"><label for="f-age">' + (years ? '출생연도' : '연령대') + '</label>' +
+            '<select class="field" id="f-age" name="' + (years ? 'born' : 'age') + '" required><option value="">선택해 주세요</option>' +
+              (years || ages).map((a) => '<option>' + esc(a) + '</option>').join('') + '</select>' +
             (k.rules ? '<button type="button" class="text-btn" data-other-age>다른 연령대이신가요? 열리면 연락받기</button>' : '') +
           '</div>') +
         (seats ? '<div class="field-group"><label for="f-gender">성별</label>' +
@@ -251,7 +259,7 @@
         field('when', k.shop ? '방이 비는 요일과 시간' : '편한 요일과 시간', '예: 평일 오후 2시 이후', false) +
         '<div class="consent-box">' +
           '<strong>개인정보 수집 안내</strong>' +
-          '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : ', 연령대') + (seats ? ', 성별' : '') + (wish ? ', 원하는 시간과 장소' : '') + (job ? ', 하시는 일' : '') + (k.shop ? ', 매장 이름과 주소, 방 크기, 요금, 비는 시간' : ', 편한 시간') + '</li>' +
+          '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : years ? ', 출생연도' : ', 연령대') + (seats ? ', 성별' : '') + (wish ? ', 원하는 시간과 장소' : '') + (job ? ', 하시는 일' : '') + (k.shop ? ', 매장 이름과 주소, 방 크기, 요금, 비는 시간' : ', 편한 시간') + '</li>' +
           '<li>목적: ' + (k.shop ? '제휴 확인과 모임 진행' : '신청 확인과 일정 안내') + (k.rules ? ', 남녀 인원 안내, 참가비 확인과 환불' : '') + '</li>' +
           '<li>보관: ' + k.keep + '</li>' +
           '<li>동의하지 않을 수 있으며, 이 경우 신청이 어렵습니다.</li></ul>' +
@@ -273,7 +281,7 @@
           const lines = [
             '[모임마켓 ' + k.title + ']',
             ...[['내용', 'topic'], ['하는 일', 'job'], ['원하는 시간', 'slot'], ['매장', 'shop'], ['주소', 'area'], [k.shop ? '방 크기' : '원하는 장소', 'room'], ['방 요금', 'fee'], ['유리창', 'window'], ['이름', 'name'],
-              ['전화', 'phone'], ['연령대', 'age'], ['성별', 'gender'], [k.shop ? '비는 시간' : '편한 시간', 'when']]
+              ['전화', 'phone'], ['출생연도', 'born'], ['연령대', 'age'], ['성별', 'gender'], [k.shop ? '비는 시간' : '편한 시간', 'when']]
               .filter((r) => get(r[1])).map((r) => r[0] + ': ' + get(r[1])),
             '만 19세 이상, 개인정보 수집 동의함' + (k.rules ? ', 모임 약속·환불 안내 동의함' : '') + (k.shop ? ', 노래연습장업 등록 매장임' : '')
           ];
@@ -437,6 +445,7 @@
       '<ul class="plain-list">' +
         '<li>' + esc(ev.feeNote || '참가비는 남녀가 같습니다. 노래방비와 음료수가 들어 있어 따로 내실 돈은 없습니다.') + '</li>' +
         '<li>남녀 비율은 맞추지 않습니다. 3명 이상 신청하면 지금 남녀가 몇 명인지 보여 드리고, 한쪽이 한 분뿐이면 입금하시기 전에 알려드립니다.</li>' +
+        '<li>당일 입구에서 신분증의 출생연도만 눈으로 확인합니다. 신분증 사진은 받지 않습니다.</li>' +
         '<li>다른 번호에서 온 입금 요청에는 응하지 마세요.</li>' +
         '<li>정확한 장소는 안전을 위해 사이트에 공개하지 않습니다.</li>' +
         '<li>술은 마시지 않습니다. <a href="./rules.html">모임 약속 보기</a></li>' +
