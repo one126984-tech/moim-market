@@ -1328,8 +1328,30 @@ h3:focus, .life-result:focus { outline: none; }
 .event-card .desc { flex: none; }
 .event-body .event-facts { margin-bottom: auto; padding-bottom: 20px; }
 
-/* 모임이 4개일 때는 두 줄로 나란히 */
+/* 주제 중심 화면 */
+.tag-list { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.tag-list .open-badge { margin: 0; }
+.tag { padding: 4px 12px; border-radius: 999px; background: white; border: 1px solid var(--c-line); font-size: 0.9rem; font-weight: 600; }
+.sub-title { font-family: 'Gowun Batang', serif; font-size: 1.5rem; line-height: 1.4; margin: 64px 0 8px; }
+.topic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; }
+.topic-card { display: flex; flex-direction: column; padding: 24px; border: 1px solid var(--c-line); border-radius: 20px; background: var(--c-cream); }
+.topic-card.is-new { background: white; border-style: dashed; border-width: 2px; }
+.topic-emoji { font-size: 2rem; line-height: 1; }
+.topic-card h3 { font-family: 'Gowun Batang', serif; font-size: 1.2rem; margin: 14px 0 6px; }
+.topic-card p { margin: 0 0 18px; color: var(--c-soil-soft); font-size: 1rem; }
+.topic-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: auto; }
+.topic-actions .btn-sm { min-height: 44px; }
+.topic-more { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--c-pine); text-decoration: underline; text-underline-offset: 4px; }
+.place-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+.place-card { padding: 28px; border-radius: 20px; background: var(--c-cream); border: 1px solid var(--c-line); }
+.place-card h3 { font-family: 'Gowun Batang', serif; font-size: 1.3rem; margin: 0 0 12px; }
+.place-card .event-facts { margin: 0; }
+.place-note { margin: 24px 0 0; }
+#place { background: white; }
+@media (max-width: 800px) { .place-grid { grid-template-columns: 1fr; } }
 @media (min-width: 901px) {
-  .event-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .event-grid:has(> :nth-child(4):last-child) .event-card { max-width: none; }
+  .event-grid:has(> .event-card:only-child) { grid-template-columns: 1fr; }
+  .event-card:only-child { flex-direction: row; max-width: none; }
+  .event-card:only-child .event-thumb { width: 32%; height: auto; flex-shrink: 0; }
+  .event-card:only-child .event-body { flex: 1; padding: 32px; }
 }
