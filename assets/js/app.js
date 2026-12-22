@@ -341,7 +341,7 @@
           badge(ev) +
           '<h3>' + esc(ev.title) + '</h3>' +
           '<p class="desc">' + esc(ev.desc) + '</p>' +
-          factList([['연령대', ageText(ev)], ['지역', ev.area], ['날짜', ev.date], ['시간', ev.time], ['인원', ev.people], ['모집', seatText(ev)], ['참가비', ev.price], ['따로 드는 돈', ev.extra], ['포함', ev.includes]]) +
+          factList([['연령대', ageText(ev) + (ev.born ? ' (' + ev.born + ')' : '')], ['지역', ev.area], ['날짜', ev.date], ['시간', ev.time], ['인원', ev.people], ['모집', seatText(ev)], ['참가비', ev.price], ['따로 드는 돈', ev.extra], ['포함', ev.includes]]) +
           seatBar(ev) + applyBtn(ev) +
           '<a class="btn-secondary btn-block event-more" href="./meeting.html?no=' + (i + 1) + '">자세히 보기</a>' +
         '</div>' +
@@ -365,7 +365,7 @@
       '<h1 class="section-title">' + esc(ev.title) + '</h1>' +
       '<p class="section-sub">' + esc(ev.desc) + '</p>' +
       '<div class="detail-card">' +
-        factList([['연령대', ageText(ev)], ['날짜', ev.date], ['시간', ev.time], ['지역', ev.area],
+        factList([['연령대', ageText(ev) + (ev.born ? ' (' + ev.born + ')' : '')], ['날짜', ev.date], ['시간', ev.time], ['지역', ev.area],
           ['정확한 장소', '입금하신 분께 문자로 알려드립니다'], ['만나는 곳', ev.meetAt], ['주차', ev.parking],
           ['인원', ev.people], ['모집', seatText(ev)], ['참가비', ev.price], ['따로 드는 돈', ev.extra], ['포함', ev.includes]]) +
         seatBar(ev) + applyBtn(ev) +
