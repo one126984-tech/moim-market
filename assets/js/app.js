@@ -184,6 +184,7 @@
     let ages = ALL_AGES;
     let topic = preset || '';
     let seats = null;   // 성별을 고르는 모임
+    const note = (EVENTS.find((e) => e.title === topic) || {}).applyNote;
     if (k.rules) {
       const open = EVENTS.filter((e) => !e.closed && !e.waiting && !isFull(e));
       const ev = open.find((e) => e.title === topic) || open[0];
@@ -198,7 +199,7 @@
 
     openModal(
       '<h3>' + k.title + '</h3>' +
-      '<p class="modal-sub">' + k.sub + '</p>' +
+      '<p class="modal-sub">' + k.sub + (note ? ' <strong>' + esc(note) + '</strong>' : '') + '</p>' +
       (TEL ? '<p class="call-line">적기 어려우시면 <a href="tel:' + TEL + '">' + esc(PHONE) + '</a>로 전화 주세요.</p>' : '') +
       '<form id="apply-form">' +
         (k.rules
@@ -340,7 +341,7 @@
           badge(ev) +
           '<h3>' + esc(ev.title) + '</h3>' +
           '<p class="desc">' + esc(ev.desc) + '</p>' +
-          factList([['연령대', ageText(ev)], ['지역', ev.area], ['날짜', ev.date], ['시간', ev.time], ['인원', ev.people], ['모집', seatText(ev)], ['참가비', ev.price], ['포함', ev.includes]]) +
+          factList([['연령대', ageText(ev)], ['지역', ev.area], ['날짜', ev.date], ['시간', ev.time], ['인원', ev.people], ['모집', seatText(ev)], ['참가비', ev.price], ['따로 드는 돈', ev.extra], ['포함', ev.includes]]) +
           seatBar(ev) + applyBtn(ev) +
           '<a class="btn-secondary btn-block event-more" href="./meeting.html?no=' + (i + 1) + '">자세히 보기</a>' +
         '</div>' +
@@ -351,7 +352,9 @@
   if ($detail) {
     const no = parseInt(new URLSearchParams(location.search).get('no'), 10) || 1;
     const ev = EVENTS[no - 1] || EVENTS[0];
-    const steps = [
+    const place = (ev && ev.place) || '노래방';
+    const least = ev ? seatList(ev).map(([, s]) => s.최소 || 0) : [];
+    const steps = (ev && ev.steps) || [
       ['10분', '인사', '진행자인 노래방 사장님이 이용 방법과 모임 약속을 안내합니다. 임시반장도 정합니다.'],
       ['55분', '대화', '임시반장이 순서를 챙기고, 돌아가며 편하게 이야기합니다.'],
       ['15분', '노래', '하고 싶은 분만 부릅니다. 듣기만 해도 좋습니다.'],
@@ -364,7 +367,7 @@
       '<div class="detail-card">' +
         factList([['연령대', ageText(ev)], ['날짜', ev.date], ['시간', ev.time], ['지역', ev.area],
           ['정확한 장소', '입금하신 분께 문자로 알려드립니다'], ['만나는 곳', ev.meetAt], ['주차', ev.parking],
-          ['인원', ev.people], ['모집', seatText(ev)], ['참가비', ev.price], ['포함', ev.includes]]) +
+          ['인원', ev.people], ['모집', seatText(ev)], ['참가비', ev.price], ['따로 드는 돈', ev.extra], ['포함', ev.includes]]) +
         seatBar(ev) + applyBtn(ev) +
         (TEL ? '<a class="btn-secondary btn-block event-more" href="tel:' + TEL + '">전화로 물어보기 ' + esc(PHONE) + '</a>' : '') +
       '</div>' +
@@ -377,14 +380,15 @@
             '<li>희망하시는 분이 모이면 날짜를 정해 참가하실지 문자로 여쭙니다.</li>'
           : '<li>신청 문자를 보냅니다. 이때는 돈을 내지 않습니다.</li>') +
         '<li>날짜가 정해지면 입금 계좌를 문자로 알려드립니다.' + (PHONE ? ' 계좌 문자는 <span class="nowrap">' + esc(PHONE) + '</span>에서만 보냅니다.' : '') + '</li>' +
-        '<li>입금이 확인되면 노래방 이름과 주소를 문자로 보내드립니다.</li>' +
-        '<li>당일 노래방 건물 앞에서 만나 함께 들어갑니다.</li>' +
+        '<li>입금이 확인되면 ' + place + ' 이름과 주소를 문자로 보내드립니다.</li>' +
+        '<li>당일 ' + (ev.place ? '정해진 ' + place + '에서 만납니다.' : '노래방 건물 앞에서 만나 함께 들어갑니다.') + '</li>' +
       '</ol>' +
       '<div class="refund-box"><h2>환불 안내</h2><ul class="plain-list">' +
-        '<li><strong>남녀 각 3명 이상 모이지 않으면</strong> 모임을 열지 않고 전액 돌려드립니다. 6명이 넘어도 한쪽이 3명보다 적으면 열지 않습니다.</li>' +
+        '<li><strong>남녀 각 ' + Math.max(...least) + '명 이상 모이지 않으면</strong> 모임을 열지 않고 전액 돌려드립니다. ' + least.reduce((a, b) => a + b, 0) + '명 이상이어도 한쪽이 ' + Math.max(...least) + '명보다 적으면 열지 않습니다.</li>' +
         '<li><strong>하루 전까지 취소하시면</strong> 전액 돌려드립니다.</li>' +
         '<li>돌려드릴 돈은 3영업일 안에 보내드립니다.</li>' +
-        '<li><strong>당일에 취소하시거나 오지 않으시면</strong> 돌려드리지 않습니다. 노래방 예약과 준비가 끝난 뒤이기 때문입니다.</li>' +
+        '<li><strong>당일에 취소하시거나 오지 않으시면</strong> 돌려드리지 않습니다. 예약과 준비가 끝난 뒤이기 때문입니다.</li>' +
+        (ev.refundNotes || []).map((t) => '<li>' + esc(t) + '</li>').join('') +
         '<li>저희 사정으로 모임을 열지 못하면 당일이라도 전액 돌려드립니다.</li>' +
       '</ul></div>' +
       '<h2 class="detail-h">90분은 이렇게 보냅니다</h2>' +
@@ -398,7 +402,7 @@
         '<p>살아온 이야기나 가족 이야기는 괜찮습니다. 자랑만 빼 주세요. 이야기가 그쪽으로 흐르면 임시반장이 웃으며 다음 분께 순서를 넘깁니다.</p></div>' : '') +
       '<h2 class="detail-h">미리 알아두세요</h2>' +
       '<ul class="plain-list">' +
-        '<li>참가비는 남녀가 같습니다. 노래방비와 음료수가 들어 있어 따로 내실 돈은 없습니다.</li>' +
+        '<li>' + esc(ev.feeNote || '참가비는 남녀가 같습니다. 노래방비와 음료수가 들어 있어 따로 내실 돈은 없습니다.') + '</li>' +
         '<li>다른 번호에서 온 입금 요청에는 응하지 마세요.</li>' +
         '<li>정확한 장소는 안전을 위해 사이트에 공개하지 않습니다.</li>' +
         '<li>술은 마시지 않습니다. <a href="./rules.html">모임 약속 보기</a></li>' +

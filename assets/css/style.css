@@ -1321,3 +1321,9 @@ h3:focus, .life-result:focus { outline: none; }
 .seat-bar { gap: 5px; }
 .seat-bar i { height: 18px; border-radius: 999px; }
 .seat-legend i { border-radius: 50%; }
+
+/* 모임 카드 세 개 배치 */
+@media (min-width: 1100px) { .event-grid { grid-template-columns: repeat(3, 1fr); } }
+.event-facts dt { width: 6em; }
+.event-card .desc { flex: none; }
+.event-body .event-facts { margin-bottom: auto; padding-bottom: 20px; }
