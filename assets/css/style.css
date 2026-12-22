@@ -1327,3 +1327,9 @@ h3:focus, .life-result:focus { outline: none; }
 .event-facts dt { width: 6em; }
 .event-card .desc { flex: none; }
 .event-body .event-facts { margin-bottom: auto; padding-bottom: 20px; }
+
+/* 모임이 4개일 때는 두 줄로 나란히 */
+@media (min-width: 901px) {
+  .event-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .event-grid:has(> :nth-child(4):last-child) .event-card { max-width: none; }
+}

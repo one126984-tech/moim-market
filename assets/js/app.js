@@ -21,7 +21,8 @@
   const seatList = (ev) => Object.entries(ev.seats || {});
   const seatSum = (ev, key) => seatList(ev).reduce((a, [, s]) => a + (s[key] || 0), 0);
   const seatCap = (ev) => ev.maxPeople || 10;
-  const seatOk = (ev, key) => seatList(ev).every(([, s]) => (s[key] || 0) >= (s.최소 || 0));   // 남녀 모두 최소 인원을 채웠는지
+  // 최소 인원을 채웠는지: 남녀 각각, 그리고 minPeople 이 있으면 합계도 봅니다
+  const seatOk = (ev, key) => seatList(ev).every(([, s]) => (s[key] || 0) >= (s.최소 || 0)) && seatSum(ev, key) >= (ev.minPeople || 0);
   const isFull = (ev) => !ev.waiting && seatList(ev).length > 0 && seatSum(ev, '신청') >= seatCap(ev);
   // 한쪽 성별의 자리가 찼는지: 다른 쪽 최소 인원의 자리는 남겨 둡니다
   const genderMax = (ev, g) => seatCap(ev) - seatList(ev).filter(([n]) => n !== g).reduce((a, [, s]) => a + (s.최소 || 0), 0);
@@ -184,7 +185,9 @@
     let ages = ALL_AGES;
     let topic = preset || '';
     let seats = null;   // 성별을 고르는 모임
-    const note = (EVENTS.find((e) => e.title === topic) || {}).applyNote;
+    const picked = EVENTS.find((e) => e.title === topic) || {};
+    const note = picked.applyNote;
+    const subjects = (kind === 'interest' && picked.waiting && picked.subjects) || null;   // 원하는 주제를 고르는 모임
     if (k.rules) {
       const open = EVENTS.filter((e) => !e.closed && !e.waiting && !isFull(e));
       const ev = open.find((e) => e.title === topic) || open[0];
@@ -213,6 +216,11 @@
               '<div class="field-group"><label for="f-window">방문에 안이 보이는 유리창이 있나요?</label>' +
                 '<select class="field" id="f-window" name="window" required><option value="">선택해 주세요</option><option>있음</option><option>없음</option></select></div>'
             : field('topic', kind === 'lead' ? '이끌고 싶은 모임' : '하고 싶은 모임', '예: 파크골프', true, 'maxlength="60" value="' + esc(topic) + '"')) +
+        (subjects ? '<div class="field-group"><label for="f-subject">원하는 주제</label>' +
+          '<select class="field" id="f-subject" name="subject" required><option value="">선택해 주세요</option>' +
+            subjects.map((t) => '<option>' + esc(t) + '</option>').join('') + '</select></div>' +
+          field('detail', '업종이나 다른 주제', '예: 식당, 화물 운전', false, 'maxlength="40"') +
+          '<p class="field-help">‘같은 업종’이나 ‘다른 주제’를 고르셨다면 적어 주세요. 정당, 정치, 종교는 받지 않습니다.</p>' : '') +
         field('name', '이름 또는 별명', '', true, 'maxlength="20" autocomplete="name"') +
         field('phone', '연락받을 전화번호', '010-0000-0000', true, 'type="tel" maxlength="14" autocomplete="tel"') +
         (k.noAge ? '' :
@@ -229,7 +237,7 @@
         field('when', k.shop ? '방이 비는 요일과 시간' : '편한 요일과 시간', '예: 평일 오후 2시 이후', false) +
         '<div class="consent-box">' +
           '<strong>개인정보 수집 안내</strong>' +
-          '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : ', 연령대') + (seats ? ', 성별' : '') + (k.shop ? ', 매장 이름과 주소, 방 크기, 요금, 비는 시간' : ', 편한 시간') + '</li>' +
+          '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : ', 연령대') + (seats ? ', 성별' : '') + (subjects ? ', 원하는 주제와 업종' : '') + (k.shop ? ', 매장 이름과 주소, 방 크기, 요금, 비는 시간' : ', 편한 시간') + '</li>' +
           '<li>목적: ' + (k.shop ? '제휴 확인과 모임 진행' : '신청 확인과 일정 안내') + (k.rules ? ', 남녀 인원 맞추기, 참가비 확인과 환불' : '') + '</li>' +
           '<li>보관: ' + k.keep + '</li>' +
           '<li>동의하지 않을 수 있으며, 이 경우 신청이 어렵습니다.</li></ul>' +
@@ -247,10 +255,11 @@
           const fd = new FormData(e.target);
           const get = (n) => (fd.get(n) || '').toString().trim();
           if (!get('name') || !(k.shop ? get('shop') && get('area') : get('topic'))) return toast('빈칸을 채워 주세요.');
+          if (/^(같은 업종|다른 주제)/.test(get('subject')) && !get('detail')) return toast('업종이나 원하는 주제를 적어 주세요.');
           if (!/^0\d{8,10}$/.test(digits(get('phone')))) return toast('전화번호를 다시 확인해 주세요.');
           const lines = [
             '[모임마켓 ' + k.title + ']',
-            ...[['내용', 'topic'], ['매장', 'shop'], ['주소', 'area'], ['방 크기', 'room'], ['방 요금', 'fee'], ['유리창', 'window'], ['이름', 'name'],
+            ...[['내용', 'topic'], ['주제', 'subject'], ['자세히', 'detail'], ['매장', 'shop'], ['주소', 'area'], ['방 크기', 'room'], ['방 요금', 'fee'], ['유리창', 'window'], ['이름', 'name'],
               ['전화', 'phone'], ['연령대', 'age'], ['성별', 'gender'], [k.shop ? '비는 시간' : '편한 시간', 'when']]
               .filter((r) => get(r[1])).map((r) => r[0] + ': ' + get(r[1])),
             '만 19세 이상, 개인정보 수집 동의함' + (k.rules ? ', 모임 약속·환불 안내 동의함' : '') + (k.shop ? ', 노래연습장업 등록 매장임' : '')
@@ -297,7 +306,7 @@
   };
   const badge = (ev) => '<span class="open-badge' + (ev.waiting ? ' is-waiting' : '') + '">' +
     (ev.closed || isFull(ev) ? '마감' : ev.waiting ? '희망자 접수 중' : '모집 중') + '</span>';
-  const seatText = (ev) => ev.waiting ? '' : seatList(ev).map(([g, s]) =>
+  const seatText = (ev) => ev.waiting || ev.minPeople ? '' : seatList(ev).map(([g, s]) =>
     g + ' ' + s.최소 + '~' + genderMax(ev, g) + '명' + (genderFull(ev, g) ? ' (마감)' : '')).join(', ');
 
   // 모집 현황 막대: 신청이 적을 때는 숫자를 숨기고, 남녀 모두 최소 인원이 입금해야 '확정'으로 나옵니다
@@ -308,7 +317,7 @@
     const show = applied >= SHOW_FROM;
     const sure = seatOk(ev, '입금');
     const left = cap - applied;
-    const need = seatList(ev).filter(([, s]) => s.신청 < s.최소).map(([g, s]) => g + ' ' + (s.최소 - s.신청) + '명');
+    const need = ev.minPeople ? (applied < ev.minPeople ? [(ev.minPeople - applied) + '명'] : []) : seatList(ev).filter(([, s]) => s.신청 < s.최소).map(([g, s]) => g + ' ' + (s.최소 - s.신청) + '명');
     const msg = left <= 0 ? (sure ? '모임 확정! 모집을 마감했습니다' : '자리가 모두 찼습니다. 입금 확인 중입니다')
       : sure ? '모임 확정! 남은 자리 ' + left + '명'
       : !need.length ? '지금 ' + applied + '명 신청, 입금 확인 중입니다'
@@ -323,7 +332,7 @@
       '<p class="seat-legend">' + seatList(ev).map(([g, s], i) =>
         '<span><i class="' + tone(i) + '" aria-hidden="true"></i>' + g + (show ? ' <strong>' + s.신청 + '명</strong>' : '') + '</span>').join('') +
         (show && left > 0 ? '<span><i aria-hidden="true"></i>빈자리 ' + left + '명</span>' : '') + '</p>' +
-      '<p class="seat-note">남녀 각 ' + Math.max(...seatList(ev).map(([, s]) => s.최소)) + '명 이상 모이면 열리고, 합쳐서 ' + cap + '명까지 받습니다.' +
+      '<p class="seat-note">' + (ev.minPeople ? '남녀 구분 없이 ' + ev.minPeople : '남녀 각 ' + Math.max(...seatList(ev).map(([, s]) => s.최소))) + '명 이상 모이면 열리고, 합쳐서 ' + cap + '명까지 받습니다.' +
         (show && ev.seatsDate ? ' (' + esc(ev.seatsDate) + ' 기준)' : '') + '</p></div>';
   }
   const applyBtn = (ev) => ev.closed || isFull(ev)
@@ -384,7 +393,8 @@
         '<li>당일 ' + (ev.place ? '정해진 ' + place + '에서 만납니다.' : '노래방 건물 앞에서 만나 함께 들어갑니다.') + '</li>' +
       '</ol>' +
       '<div class="refund-box"><h2>환불 안내</h2><ul class="plain-list">' +
-        '<li><strong>남녀 각 ' + Math.max(...least) + '명 이상 모이지 않으면</strong> 모임을 열지 않고 전액 돌려드립니다. ' + least.reduce((a, b) => a + b, 0) + '명 이상이어도 한쪽이 ' + Math.max(...least) + '명보다 적으면 열지 않습니다.</li>' +
+        (ev.minPeople ? '<li><strong>' + ev.minPeople + '명 이상 모이지 않으면</strong> 모임을 열지 않고 전액 돌려드립니다.</li>' :
+        '<li><strong>남녀 각 ' + Math.max(...least) + '명 이상 모이지 않으면</strong> 모임을 열지 않고 전액 돌려드립니다. ' + least.reduce((a, b) => a + b, 0) + '명 이상이어도 한쪽이 ' + Math.max(...least) + '명보다 적으면 열지 않습니다.</li>') +
         '<li><strong>하루 전까지 취소하시면</strong> 전액 돌려드립니다.</li>' +
         '<li>돌려드릴 돈은 3영업일 안에 보내드립니다.</li>' +
         '<li><strong>당일에 취소하시거나 오지 않으시면</strong> 돌려드리지 않습니다. 예약과 준비가 끝난 뒤이기 때문입니다.</li>' +
@@ -394,8 +404,8 @@
       '<h2 class="detail-h">90분은 이렇게 보냅니다</h2>' +
       '<ol class="time-list">' + steps.map((s) =>
         '<li><span class="time-min">' + s[0] + '</span><div><strong>' + s[1] + '</strong><p>' + s[2] + '</p></div></li>').join('') + '</ol>' +
-      ((TALK.good || []).length ? '<h2 class="detail-h">이런 이야기를 나눕니다</h2>' +
-        '<div class="talk-grid">' + TALK.good.map((g) => '<div class="talk-card"><h3>' + esc(g.title) + '</h3><ul>' +
+      ((ev.talk || TALK.good || []).length ? '<h2 class="detail-h">' + esc(ev.talkTitle || '이런 이야기를 나눕니다') + '</h2>' +
+        '<div class="talk-grid">' + (ev.talk || TALK.good).map((g) => '<div class="talk-card"><h3>' + esc(g.title) + '</h3><ul>' +
           g.items.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul></div>').join('') + '</div>' : '') +
       ((TALK.avoid || []).length ? '<div class="avoid-box"><h2>이런 이야기는 하지 않습니다</h2>' +
         '<ul class="avoid-list">' + TALK.avoid.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' +
