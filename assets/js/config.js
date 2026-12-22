@@ -53,6 +53,6 @@ window.MOIM_CONFIG = {
     address:   '경기도 김포시 김포대로 699',  // 사업장 주소
     bizNo:     '',  // 사업자등록번호
     mailOrder: '',  // 통신판매업 신고번호
-    email:     ''   // 문의 이메일
+    email:     'one126984@gmail.com'   // 문의 이메일
   }
 };
