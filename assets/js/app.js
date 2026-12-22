@@ -10,6 +10,7 @@
   const CONTACT = CFG.contact || {};
   const EVENTS = CFG.events || [];
   const BIZ = CFG.business || {};
+  const TALK = CFG.talk || {};
 
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
@@ -352,8 +353,12 @@
       '<h2 class="detail-h">90분은 이렇게 보냅니다</h2>' +
       '<ol class="time-list">' + steps.map((s) =>
         '<li><span class="time-min">' + s[0] + '</span><div><strong>' + s[1] + '</strong><p>' + s[2] + '</p></div></li>').join('') + '</ol>' +
-      ((ev.topics || []).length ? '<h2 class="detail-h">이런 이야기를 나눕니다</h2>' +
-        '<ul class="topic-list">' + ev.topics.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '') +
+      ((TALK.good || []).length ? '<h2 class="detail-h">이런 이야기를 나눕니다</h2>' +
+        '<div class="talk-grid">' + TALK.good.map((g) => '<div class="talk-card"><h3>' + esc(g.title) + '</h3><ul>' +
+          g.items.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul></div>').join('') + '</div>' : '') +
+      ((TALK.avoid || []).length ? '<div class="avoid-box"><h2>이런 이야기는 하지 않습니다</h2>' +
+        '<ul class="avoid-list">' + TALK.avoid.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' +
+        '<p>살아온 이야기나 가족 이야기는 괜찮습니다. 자랑만 빼 주세요. 이야기가 그쪽으로 흐르면 임시반장이 웃으며 다음 분께 순서를 넘깁니다.</p></div>' : '') +
       '<h2 class="detail-h">미리 알아두세요</h2>' +
       '<ul class="plain-list">' +
         '<li>참가비는 남녀가 같습니다. 노래방비와 음료수가 들어 있어 따로 내실 돈은 없습니다.</li>' +
