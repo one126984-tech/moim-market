@@ -301,8 +301,8 @@
     const mapUrl = ev && webUrl(ev.mapUrl);
     const steps = [
       ['10분', '인사', '진행자인 노래방 사장님이 이용 방법과 모임 약속을 안내합니다. 임시반장도 정합니다.'],
-      ['80분', '대화', '임시반장이 순서를 챙기고, 돌아가며 편하게 이야기합니다.'],
-      ['20분', '노래', '하고 싶은 분만 부릅니다. 듣기만 해도 좋습니다.'],
+      ['55분', '대화', '임시반장이 순서를 챙기고, 돌아가며 편하게 이야기합니다.'],
+      ['15분', '노래', '하고 싶은 분만 부릅니다. 듣기만 해도 좋습니다.'],
       ['10분', '마무리', '진행자가 마무리 인사를 합니다. 다음에 또 오실지는 집에 가서 정하세요.']
     ];
     $detail.innerHTML = !ev ? '<h1 class="section-title">다음 모임을 준비하고 있습니다</h1>' :
@@ -316,7 +316,7 @@
         applyBtn(ev) +
         (TEL ? '<a class="btn-secondary btn-block event-more" href="tel:' + TEL + '">전화로 물어보기 ' + esc(PHONE) + '</a>' : '') +
       '</div>' +
-      '<h2 class="detail-h">두 시간은 이렇게 보냅니다</h2>' +
+      '<h2 class="detail-h">90분은 이렇게 보냅니다</h2>' +
       '<ol class="time-list">' + steps.map((s) =>
         '<li><span class="time-min">' + s[0] + '</span><div><strong>' + s[1] + '</strong><p>' + s[2] + '</p></div></li>').join('') + '</ol>' +
       ((ev.topics || []).length ? '<h2 class="detail-h">이런 이야기를 나눕니다</h2>' +
