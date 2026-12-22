@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════════
  * 모임마켓 — 화면 동작
- * 글자 크기 / 모바일 메뉴 / 모임 일정 / 신청 창 / 생활 궁합 / 운영자 정보
+ * 글자 크기 / 모바일 메뉴 / 모임 일정·상세 / 신청 창 / 생활 궁합 / 운영자 정보
  * 연락처와 일정은 config.js 에서 고칩니다.
  * ════════════════════════════════════════════════════════════════ */
 (function () {
@@ -19,8 +19,8 @@
 
   const FORM_URL = webUrl(CONTACT.formUrl);
   const KAKAO_URL = webUrl(CONTACT.kakaoUrl);
-  const SMS = digits(CONTACT.smsPhone);
-  const TEL = digits(CONTACT.telPhone);
+  const PHONE = CONTACT.phone || '';
+  const TEL = digits(PHONE);
 
   // ──────────────────────────────────────────────
   // 1) 글자 크기
@@ -123,80 +123,112 @@
   });
 
   // ──────────────────────────────────────────────
-  // 5) 신청 창: 서버 없이 문자·카카오톡으로 전달
+  // 5) 신청 창: 서버 없이 문자·전화·카카오톡으로 전달
   // ──────────────────────────────────────────────
+  const ALL_AGES = ['20대', '30대', '40대', '50대', '60대', '70대 이상'];
   const KINDS = {
-    meet: { title: '모임 참가 신청', sub: '날짜와 장소가 정해지면 운영자가 연락드립니다.' },
-    interest: { title: '관심 놀이 알려주기', sub: '관심 있는 분이 모이면 모임을 엽니다.' },
-    host: { title: '호스트·노래방 문의', sub: '모임을 이끌고 싶은 분과 낮 시간 공간이 비는 사장님을 찾습니다.' }
+    meet: {
+      title: '모임 참가 신청', sub: '날짜와 장소가 정해지면 운영자가 연락드립니다.',
+      keep: '모임이 끝난 뒤 30일 안에 삭제', rules: true
+    },
+    interest: {
+      title: '관심 모임 알려주기', sub: '관심 있는 분이 모이면 모임을 열고 연락드립니다.',
+      keep: '등록한 날부터 6개월 안에 삭제'
+    },
+    lead: {
+      title: '진행자 문의', sub: '이끌고 싶은 놀이나 모임을 알려 주세요.',
+      keep: '문의 처리 후 30일 안에 삭제', noAge: true
+    },
+    partner: {
+      title: '노래방 제휴 문의', sub: '확인한 뒤 운영자가 전화드립니다.',
+      keep: '문의 처리 후 30일 안에 삭제', noAge: true, shop: true
+    }
   };
+
+  // 입력 칸 하나: [이름, 표시 글자, 예시, 필수 여부, 추가 속성]
+  function field(name, label, example, required, extra) {
+    return '<div class="field-group"><label for="f-' + name + '">' + label + (required ? '' : ' (선택)') + '</label>' +
+      '<input class="field" id="f-' + name + '" name="' + name + '"' + (required ? ' required' : '') +
+      ' placeholder="' + esc(example) + '" ' + (extra || 'maxlength="60"') + '></div>';
+  }
 
   function openApply(kind, preset) {
     const k = KINDS[kind] || KINDS.meet;
-    const topic = preset || '';
 
     if (FORM_URL) {
       window.open(FORM_URL, '_blank', 'noopener');
       return;
     }
-    if (!SMS && !KAKAO_URL) {
+    if (!TEL && !KAKAO_URL) {
       openModal(
         '<h3>' + k.title + '</h3>' +
         '<p class="modal-sub">신청 접수를 준비하고 있습니다.<br>조금만 기다려 주세요.</p>' +
-        (TEL ? '<a class="btn-primary btn-block" href="tel:' + TEL + '">전화로 문의하기</a>'
-             : '<button type="button" class="btn-primary btn-block" data-close>확인</button>')
+        '<button type="button" class="btn-primary btn-block" data-close>확인</button>'
       );
       return;
     }
 
-    const isHost = kind === 'host';
+    // 참가 신청은 모집 중인 모임에만 받습니다
+    let ages = ALL_AGES;
+    let topic = preset || '';
+    if (k.rules) {
+      const ev = EVENTS.find((e) => !e.closed && e.title === topic) || EVENTS.find((e) => !e.closed);
+      if (!ev) return openApply('interest', '다음 모임');
+      topic = ev.title;
+      if (ev.ages && ev.ages.length) ages = ev.ages;
+    }
+
     openModal(
       '<h3>' + k.title + '</h3>' +
       '<p class="modal-sub">' + k.sub + '</p>' +
+      (TEL ? '<p class="call-line">적기 어려우시면 <a href="tel:' + TEL + '">' + esc(PHONE) + '</a>로 전화 주세요.</p>' : '') +
       '<form id="apply-form">' +
-        '<div class="field-group"><label for="f-topic">신청 내용</label>' +
-          '<input class="field" id="f-topic" name="topic" required maxlength="60" value="' + esc(topic) + '" placeholder="' + (isHost ? '예: 노래방 운영 중, 평일 낮 가능' : '예: 관심사 속풀이') + '"></div>' +
-        '<div class="field-group"><label for="f-name">이름 또는 별명</label>' +
-          '<input class="field" id="f-name" name="name" required maxlength="20" autocomplete="name"></div>' +
-        '<div class="field-group"><label for="f-phone">연락받을 전화번호</label>' +
-          '<input class="field" id="f-phone" name="phone" type="tel" required maxlength="14" autocomplete="tel" placeholder="010-0000-0000"></div>' +
-        (isHost ? '' :
+        (k.rules
+          ? '<p class="picked">신청 모임<strong>' + esc(topic) + '</strong></p><input type="hidden" name="topic" value="' + esc(topic) + '">'
+          : k.shop
+            ? field('shop', '매장 이름', '예: 행복노래연습장', true) +
+              field('area', '지역', '예: 김포시 구래동', true) +
+              field('room', '가장 큰 방에 앉을 수 있는 인원', '예: 10명', false)
+            : field('topic', kind === 'lead' ? '이끌고 싶은 모임' : '하고 싶은 모임', '예: 파크골프', true, 'maxlength="60" value="' + esc(topic) + '"')) +
+        field('name', '이름 또는 별명', '', true, 'maxlength="20" autocomplete="name"') +
+        field('phone', '연락받을 전화번호', '010-0000-0000', true, 'type="tel" maxlength="14" autocomplete="tel"') +
+        (k.noAge ? '' :
           '<div class="field-group"><label for="f-age">연령대</label>' +
-            '<select class="field" id="f-age" name="age" required>' +
-              '<option value="">선택해 주세요</option>' +
-              '<option>20~30대</option><option>40대</option><option>50대</option><option>60대</option><option>70대 이상</option>' +
-            '</select></div>') +
-        '<div class="field-group"><label for="f-when">편한 요일과 시간</label>' +
-          '<input class="field" id="f-when" name="when" maxlength="60" placeholder="예: 평일 오후 2시 이후"></div>' +
+            '<select class="field" id="f-age" name="age" required><option value="">선택해 주세요</option>' +
+              ages.map((a) => '<option>' + esc(a) + '</option>').join('') + '</select>' +
+            (k.rules ? '<button type="button" class="text-btn" data-other-age>다른 연령대이신가요? 열리면 연락받기</button>' : '') +
+          '</div>') +
+        field('when', k.shop ? '방이 비는 요일과 시간' : '편한 요일과 시간', '예: 평일 오후 2시 이후', false) +
         '<div class="consent-box">' +
           '<strong>개인정보 수집 안내</strong>' +
-          '<ul><li>항목: 이름(별명), 전화번호' + (isHost ? '' : ', 연령대') + ', 편한 시간</li>' +
+          '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : ', 연령대') + (k.shop ? ', 매장 이름, 지역, 방 크기, 비는 시간' : ', 편한 시간') + '</li>' +
           '<li>목적: 신청 확인과 일정 안내</li>' +
-          '<li>보관: 모임 종료 또는 문의 처리 후 30일 안에 삭제</li>' +
+          '<li>보관: ' + k.keep + '</li>' +
           '<li>동의하지 않을 수 있으며, 이 경우 신청이 어렵습니다.</li></ul>' +
           '<a href="./privacy.html" target="_blank" rel="noopener">개인정보처리방침 보기</a>' +
         '</div>' +
         '<label class="check-row"><input type="checkbox" name="agree" required><span>[필수] 만 19세 이상이며, 개인정보 수집에 동의합니다.</span></label>' +
+        (k.rules ? '<label class="check-row"><input type="checkbox" name="rules" required><span>[필수] <a href="./rules.html" target="_blank" rel="noopener">모임 약속</a>을 읽었고 지키겠습니다.</span></label>' : '') +
         '<button type="submit" class="btn-primary btn-block">다음</button>' +
       '</form>',
-      (root) => root.querySelector('#apply-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        const get = (n) => (fd.get(n) || '').toString().trim();
-        if (!get('name') || !get('topic')) return toast('신청 내용과 이름을 적어 주세요.');
-        const phone = digits(get('phone'));
-        if (!/^0\d{8,10}$/.test(phone)) return toast('전화번호를 다시 확인해 주세요.');
-        const lines = [
-          '[모임마켓 ' + k.title + ']',
-          '내용: ' + get('topic'),
-          '이름: ' + get('name'),
-          '전화: ' + get('phone'),
-          isHost ? '' : '연령대: ' + get('age'),
-          get('when') ? '편한 시간: ' + get('when') : '',
-          '만 19세 이상, 개인정보 수집 동의함'
-        ].filter(Boolean);
-        openSend(lines.join('\n'));
-      })
+      (root) => {
+        root.querySelector('[data-other-age]')?.addEventListener('click', () => openApply('interest', '다른 연령대 모임'));
+        root.querySelector('#apply-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const get = (n) => (fd.get(n) || '').toString().trim();
+          if (!get('name') || !(k.shop ? get('shop') && get('area') : get('topic'))) return toast('빈칸을 채워 주세요.');
+          if (!/^0\d{8,10}$/.test(digits(get('phone')))) return toast('전화번호를 다시 확인해 주세요.');
+          const lines = [
+            '[모임마켓 ' + k.title + ']',
+            ...[['내용', 'topic'], ['매장', 'shop'], ['지역', 'area'], ['방 크기', 'room'], ['이름', 'name'],
+              ['전화', 'phone'], ['연령대', 'age'], [k.shop ? '비는 시간' : '편한 시간', 'when']]
+              .filter((r) => get(r[1])).map((r) => r[0] + ': ' + get(r[1])),
+            '만 19세 이상, 개인정보 수집 동의함' + (k.rules ? ', 모임 약속 동의함' : '')
+          ];
+          openSend(lines.join('\n'));
+        });
+      }
     );
   }
 
@@ -206,11 +238,11 @@
       '<p class="modal-sub">아직 접수되지 않았습니다. 아래 내용을 <strong>직접 보내야</strong> 신청이 끝납니다.</p>' +
       '<pre class="send-preview"></pre>' +
       '<div class="send-actions">' +
-        (SMS ? '<a class="btn-primary btn-block" href="sms:' + SMS + '?&body=' + encodeURIComponent(text) + '">문자로 보내기</a>' : '') +
+        (TEL ? '<a class="btn-primary btn-block" href="sms:' + TEL + '?&body=' + encodeURIComponent(text) + '">문자로 보내기</a>' : '') +
         (KAKAO_URL ? '<button type="button" class="btn-secondary btn-block" data-kakao>내용 복사하고 카카오톡 열기</button>' : '') +
         '<button type="button" class="btn-secondary btn-block" data-copy>내용만 복사하기</button>' +
       '</div>' +
-      (SMS ? '<p class="send-note">컴퓨터에서는 내용을 복사해 ' + esc(CONTACT.smsPhone) + ' 번으로 보내 주세요.</p>' : ''),
+      (TEL ? '<p class="send-note">컴퓨터에서는 내용을 복사해 ' + esc(PHONE) + ' 번으로 보내거나 전화해 주세요.</p>' : ''),
       (root) => {
         root.querySelector('.send-preview').textContent = text;
         root.querySelector('[data-copy]').addEventListener('click', async () => {
@@ -226,25 +258,67 @@
   }
 
   // ──────────────────────────────────────────────
-  // 6) 모임 일정 (config.js → 화면)
+  // 6) 모임 일정과 상세 (config.js → 화면)
   // ──────────────────────────────────────────────
+  const factList = (rows) => '<dl class="event-facts">' +
+    rows.filter((r) => r[1]).map((r) => '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>').join('') + '</dl>';
+  const ageText = (ev) => {
+    const a = ev.ages || [];
+    return a.length > 1 ? a[0].replace('대', '') + '~' + a[a.length - 1] : (a[0] || '');
+  };
+  const applyBtn = (ev) => ev.closed
+    ? '<button type="button" class="btn-primary btn-block" disabled>모집 마감</button>'
+    : '<button type="button" class="btn-primary btn-block" data-apply="meet" data-topic="' + esc(ev.title) + '">참가 신청하기</button>';
+
   const $events = document.getElementById('event-grid');
   if ($events) {
-    $events.innerHTML = EVENTS.length ? EVENTS.map((ev) =>
+    $events.innerHTML = EVENTS.length ? EVENTS.map((ev, i) =>
       '<article class="event-card">' +
         '<div class="event-thumb t-music" aria-hidden="true">' + esc(ev.emoji) + '</div>' +
         '<div class="event-body">' +
           '<h3>' + esc(ev.title) + '</h3>' +
           '<p class="desc">' + esc(ev.desc) + '</p>' +
-          '<dl class="event-facts">' +
-            [['지역', ev.area], ['날짜', ev.date], ['시간', ev.time], ['인원', ev.people], ['참가비', ev.price]]
-              .filter((r) => r[1]).map((r) => '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>').join('') +
-          '</dl>' +
-          (ev.closed
-            ? '<button type="button" class="btn-primary btn-block" disabled>모집 마감</button>'
-            : '<button type="button" class="btn-primary btn-block" data-apply="meet" data-topic="' + esc(ev.title) + '">참가 신청하기</button>') +
+          factList([['연령대', ageText(ev)], ['지역', ev.area], ['날짜', ev.date], ['시간', ev.time], ['인원', ev.people], ['참가비', ev.price]]) +
+          applyBtn(ev) +
+          '<a class="btn-secondary btn-block event-more" href="./meeting.html?no=' + (i + 1) + '">자세히 보기</a>' +
         '</div>' +
       '</article>').join('') : '<p class="empty-note">다음 모임을 준비하고 있습니다.</p>';
+  }
+
+  const $detail = document.getElementById('meeting-detail');
+  if ($detail) {
+    const no = parseInt(new URLSearchParams(location.search).get('no'), 10) || 1;
+    const ev = EVENTS[no - 1] || EVENTS[0];
+    const mapUrl = ev && webUrl(ev.mapUrl);
+    const steps = [
+      ['10분', '인사', '진행자인 노래방 사장님이 이용 방법과 모임 약속을 안내합니다. 임시반장도 정합니다.'],
+      ['80분', '대화', '임시반장이 순서를 챙기고, 돌아가며 편하게 이야기합니다.'],
+      ['20분', '노래', '하고 싶은 분만 부릅니다. 듣기만 해도 좋습니다.'],
+      ['10분', '마무리', '진행자가 마무리 인사를 합니다. 다음에 또 오실지는 집에 가서 정하세요.']
+    ];
+    $detail.innerHTML = !ev ? '<h1 class="section-title">다음 모임을 준비하고 있습니다</h1>' :
+      '<h1 class="section-title">' + esc(ev.title) + '</h1>' +
+      '<p class="section-sub">' + esc(ev.desc) + '</p>' +
+      '<div class="detail-card">' +
+        factList([['연령대', ageText(ev)], ['날짜', ev.date], ['시간', ev.time], ['지역', ev.area],
+          ['장소', ev.venue || '정해지면 신청하신 분께 알려드립니다'], ['만나는 곳', ev.meetAt], ['주차', ev.parking],
+          ['인원', ev.people], ['참가비', ev.price], ['포함', ev.includes]]) +
+        (mapUrl ? '<a class="btn-secondary btn-block event-more" href="' + esc(mapUrl) + '" target="_blank" rel="noopener">지도 보기</a>' : '') +
+        applyBtn(ev) +
+        (TEL ? '<a class="btn-secondary btn-block event-more" href="tel:' + TEL + '">전화로 물어보기 ' + esc(PHONE) + '</a>' : '') +
+      '</div>' +
+      '<h2 class="detail-h">두 시간은 이렇게 보냅니다</h2>' +
+      '<ol class="time-list">' + steps.map((s) =>
+        '<li><span class="time-min">' + s[0] + '</span><div><strong>' + s[1] + '</strong><p>' + s[2] + '</p></div></li>').join('') + '</ol>' +
+      ((ev.topics || []).length ? '<h2 class="detail-h">이런 이야기를 나눕니다</h2>' +
+        '<ul class="topic-list">' + ev.topics.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '') +
+      '<h2 class="detail-h">미리 알아두세요</h2>' +
+      '<ul class="plain-list">' +
+        '<li>참가비는 당일 현장에서 냅니다. 미리 입금해 달라고 하지 않습니다.</li>' +
+        '<li>인원이 모자라면 미리 연락드리고 날짜를 다시 잡습니다.</li>' +
+        '<li>못 오시게 되면 하루 전까지 알려 주세요. 취소 비용은 없습니다.</li>' +
+        '<li>술은 마시지 않습니다. <a href="./rules.html">모임 약속 보기</a></li>' +
+      '</ul>';
   }
 
   // 신청 버튼 전체 연결 (data-apply)
@@ -260,13 +334,20 @@
   // ──────────────────────────────────────────────
   document.querySelectorAll('[data-biz]').forEach((el) => {
     const rows = [
-      ['상호', BIZ.name], ['대표', BIZ.owner], ['주소', BIZ.address],
+      ['운영', BIZ.name], ['대표', BIZ.owner], ['주소', BIZ.address],
       ['사업자등록번호', BIZ.bizNo], ['통신판매업 신고', BIZ.mailOrder],
-      ['이메일', BIZ.email], ['전화', CONTACT.telPhone]
+      ['이메일', BIZ.email], ['신청·문의', PHONE]
     ].filter((r) => r[1]);
     el.innerHTML = rows.length
-      ? rows.map((r) => esc(r[0]) + ' ' + esc(r[1])).join('<br>')
-      : '운영자 정보 등록 준비 중';
+      ? rows.map((r) => esc(r[0]) + ' <span class="nowrap">' + esc(r[1]) + '</span>').join('<br>')
+      : '운영 모임마켓';
+  });
+
+  // 전화 링크: data-tel 에 글자가 있으면 그 글자를, 없으면 번호를 보여 줍니다
+  document.querySelectorAll('[data-tel]').forEach((el) => {
+    if (!TEL) { el.hidden = true; return; }
+    el.href = 'tel:' + TEL;
+    el.textContent = el.dataset.tel || PHONE;
   });
 
   // ──────────────────────────────────────────────
