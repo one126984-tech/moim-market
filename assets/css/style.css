@@ -1304,3 +1304,14 @@ h3:focus, .life-result:focus { outline: none; }
 .install-steps { margin: 0 0 18px; padding-left: 1.4em; font-size: 1.05rem; }
 .install-steps li { margin-bottom: 12px; }
 .send-note a { color: var(--c-sunset-ink); font-weight: 700; }
+
+/* 모집 현황 막대: 남녀 색 구분 */
+.seat-bar i.is-m, .seat-legend i.is-m { background: #3568B0; border-color: #3568B0; }
+.seat-bar i.is-w, .seat-legend i.is-w { background: #E8743F; border-color: #E8743F; }
+.seat-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 6px !important; }
+.seat-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.seat-legend i { width: 15px; height: 15px; border-radius: 4px; background: white; border: 1.5px solid #A8CDA9; }
+.seat-box.is-sure .seat-bar i.is-m, .seat-box.is-sure .seat-legend i.is-m { background: #8FB8F2; border-color: #8FB8F2; }
+.seat-box.is-sure .seat-bar i.is-w, .seat-box.is-sure .seat-legend i.is-w { background: #FFA777; border-color: #FFA777; }
+.seat-box.is-sure .seat-legend { color: white; }
+.seat-box.is-sure .seat-legend i { background: transparent; border-color: rgba(255,255,255,0.6); }

@@ -18,10 +18,15 @@
   const digits = (v) => String(v || '').replace(/[^0-9+]/g, '');
   // 모집 인원 계산
   const SHOW_FROM = 3;   // 신청이 이 숫자 이상일 때만 인원수를 보여 줍니다
-  const seatSum = (ev) => Object.values(ev.seats || {}).reduce((a, s) => (
-    { cap: a.cap + (s.모집 || 0), applied: a.applied + (s.신청 || 0), paid: a.paid + (s.입금 || 0) }
-  ), { cap: 0, applied: 0, paid: 0 });
-  const isFull = (ev) => { const s = seatSum(ev); return !ev.waiting && s.cap > 0 && s.applied >= s.cap; };
+  const seatList = (ev) => Object.entries(ev.seats || {});
+  const seatSum = (ev, key) => seatList(ev).reduce((a, [, s]) => a + (s[key] || 0), 0);
+  const seatCap = (ev) => ev.maxPeople || 10;
+  const seatOk = (ev, key) => seatList(ev).every(([, s]) => (s[key] || 0) >= (s.최소 || 0));   // 남녀 모두 최소 인원을 채웠는지
+  const isFull = (ev) => !ev.waiting && seatList(ev).length > 0 && seatSum(ev, '신청') >= seatCap(ev);
+  // 한쪽 성별의 자리가 찼는지: 다른 쪽 최소 인원의 자리는 남겨 둡니다
+  const genderMax = (ev, g) => seatCap(ev) - seatList(ev).filter(([n]) => n !== g).reduce((a, [, s]) => a + (s.최소 || 0), 0);
+  const genderFull = (ev, g) => isFull(ev) || (ev.seats[g].신청 || 0) >=
+    seatCap(ev) - seatList(ev).filter(([n]) => n !== g).reduce((a, [, s]) => a + Math.max(s.최소 || 0, s.신청 || 0), 0);
   const webUrl = (v) => (/^https?:\/\//i.test(v || '') ? v : '');
 
   const FORM_URL = webUrl(CONTACT.formUrl);
@@ -178,14 +183,14 @@
     // 참가 신청은 모집 중인 모임에만 받습니다
     let ages = ALL_AGES;
     let topic = preset || '';
-    let seats = null;
+    let seats = null;   // 성별을 고르는 모임
     if (k.rules) {
       const open = EVENTS.filter((e) => !e.closed && !e.waiting && !isFull(e));
       const ev = open.find((e) => e.title === topic) || open[0];
       if (!ev) return openApply('interest', '다음 모임');
       topic = ev.title;
       if (ev.ages && ev.ages.length) ages = ev.ages;
-      seats = ev.seats;
+      seats = ev.seats && ev;
     } else {
       const wait = EVENTS.find((e) => e.waiting && e.title === topic);
       if (wait && wait.ages && wait.ages.length) ages = wait.ages;
@@ -217,7 +222,7 @@
           '</div>') +
         (seats ? '<div class="field-group"><label for="f-gender">성별</label>' +
           '<select class="field" id="f-gender" name="gender" required><option value="">선택해 주세요</option>' +
-            Object.entries(seats).map(([g, s]) => s.신청 >= s.모집
+            seatList(seats).map(([g]) => genderFull(seats, g)
               ? '<option disabled>' + esc(g) + ' (마감)</option>' : '<option>' + esc(g) + '</option>').join('') +
           '</select></div>' : '') +
         field('when', k.shop ? '방이 비는 요일과 시간' : '편한 요일과 시간', '예: 평일 오후 2시 이후', false) +
@@ -291,28 +296,34 @@
   };
   const badge = (ev) => '<span class="open-badge' + (ev.waiting ? ' is-waiting' : '') + '">' +
     (ev.closed || isFull(ev) ? '마감' : ev.waiting ? '희망자 접수 중' : '모집 중') + '</span>';
-  const seatText = (ev) => ev.waiting ? '' : Object.entries(ev.seats || {}).map(([g, s]) =>
-    g + ' ' + s.모집 + '명' + (s.신청 >= s.모집 ? ' (마감)' : seatSum(ev).applied >= SHOW_FROM ? ' (' + s.신청 + '명 신청)' : '')).join(', ');
+  const seatText = (ev) => ev.waiting ? '' : seatList(ev).map(([g, s]) =>
+    g + ' ' + s.최소 + '~' + genderMax(ev, g) + '명' + (genderFull(ev, g) ? ' (마감)' : '')).join(', ');
 
-  // 모집 현황 막대: 신청이 적을 때는 숫자를 숨기고, 입금이 최소 인원을 넘어야 '확정'으로 나옵니다
+  // 모집 현황 막대: 신청이 적을 때는 숫자를 숨기고, 남녀 모두 최소 인원이 입금해야 '확정'으로 나옵니다
   function seatBar(ev) {
     if (ev.waiting || ev.closed || !ev.seats) return '';
-    const { cap, applied, paid } = seatSum(ev);
-    const min = ev.minPeople || 6;
-    const shown = applied >= SHOW_FROM ? Math.min(applied, cap) : 0;
+    const cap = seatCap(ev);
+    const applied = seatSum(ev, '신청');
+    const show = applied >= SHOW_FROM;
+    const sure = seatOk(ev, '입금');
     const left = cap - applied;
-    const msg = left <= 0 ? (paid >= min ? '모임 확정! 모집을 마감했습니다' : '자리가 모두 찼습니다. 입금 확인 중입니다')
-      : paid >= min ? '모임 확정! 남은 자리 ' + left + '명'
-      : applied >= min ? '지금 ' + applied + '명 신청, 입금 확인 중입니다'
-      : applied >= SHOW_FROM ? '지금 ' + applied + '명 신청, ' + (min - applied) + '명만 더 오시면 열립니다'
+    const need = seatList(ev).filter(([, s]) => s.신청 < s.최소).map(([g, s]) => g + ' ' + (s.최소 - s.신청) + '명');
+    const msg = left <= 0 ? (sure ? '모임 확정! 모집을 마감했습니다' : '자리가 모두 찼습니다. 입금 확인 중입니다')
+      : sure ? '모임 확정! 남은 자리 ' + left + '명'
+      : !need.length ? '지금 ' + applied + '명 신청, 입금 확인 중입니다'
+      : show ? need.join(', ') + '만 더 오시면 열립니다'
       : '모집을 시작했습니다';
-    let cells = '';
-    for (let n = 1; n <= cap; n++) cells += '<i class="' + (n <= shown ? 'on' : '') + (n === min && n < cap ? ' min' : '') + '"></i>';
-    return '<div class="seat-box' + (paid >= min ? ' is-sure' : '') + '">' +
+    const tone = (i) => i === 0 ? 'is-m' : 'is-w';
+    const filled = show ? seatList(ev).flatMap(([, s], i) => Array(s.신청).fill(tone(i))).slice(0, cap) : [];
+    const cells = Array.from({ length: cap }, (_, n) => '<i class="' + (filled[n] || '') + '"></i>').join('');
+    return '<div class="seat-box' + (sure ? ' is-sure' : '') + '">' +
       '<p class="seat-msg">' + msg + '</p>' +
       '<div class="seat-bar" aria-hidden="true">' + cells + '</div>' +
-      '<p class="seat-note">' + min + '명이 모이면 열리고, ' + cap + '명까지 받습니다.' +
-        (shown && ev.seatsDate ? ' (' + esc(ev.seatsDate) + ' 기준)' : '') + '</p></div>';
+      '<p class="seat-legend">' + seatList(ev).map(([g, s], i) =>
+        '<span><i class="' + tone(i) + '" aria-hidden="true"></i>' + g + (show ? ' <strong>' + s.신청 + '명</strong>' : '') + '</span>').join('') +
+        (show && left > 0 ? '<span><i aria-hidden="true"></i>빈자리 ' + left + '명</span>' : '') + '</p>' +
+      '<p class="seat-note">남녀 각 ' + Math.max(...seatList(ev).map(([, s]) => s.최소)) + '명 이상 모이면 열리고, 합쳐서 ' + cap + '명까지 받습니다.' +
+        (show && ev.seatsDate ? ' (' + esc(ev.seatsDate) + ' 기준)' : '') + '</p></div>';
   }
   const applyBtn = (ev) => ev.closed || isFull(ev)
     ? '<button type="button" class="btn-primary btn-block" disabled>모집 마감</button>'
@@ -340,7 +351,6 @@
   if ($detail) {
     const no = parseInt(new URLSearchParams(location.search).get('no'), 10) || 1;
     const ev = EVENTS[no - 1] || EVENTS[0];
-    const min = (ev && ev.minPeople) || 6;
     const steps = [
       ['10분', '인사', '진행자인 노래방 사장님이 이용 방법과 모임 약속을 안내합니다. 임시반장도 정합니다.'],
       ['55분', '대화', '임시반장이 순서를 챙기고, 돌아가며 편하게 이야기합니다.'],
@@ -371,7 +381,7 @@
         '<li>당일 노래방 건물 앞에서 만나 함께 들어갑니다.</li>' +
       '</ol>' +
       '<div class="refund-box"><h2>환불 안내</h2><ul class="plain-list">' +
-        '<li><strong>' + min + '명이 모이지 않으면</strong> 모임을 열지 않고 전액 돌려드립니다.</li>' +
+        '<li><strong>남녀 각 3명 이상 모이지 않으면</strong> 모임을 열지 않고 전액 돌려드립니다. 6명이 넘어도 한쪽이 3명보다 적으면 열지 않습니다.</li>' +
         '<li><strong>하루 전까지 취소하시면</strong> 전액 돌려드립니다.</li>' +
         '<li>돌려드릴 돈은 3영업일 안에 보내드립니다.</li>' +
         '<li><strong>당일에 취소하시거나 오지 않으시면</strong> 돌려드리지 않습니다. 노래방 예약과 준비가 끝난 뒤이기 때문입니다.</li>' +
