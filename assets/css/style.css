@@ -395,7 +395,7 @@ body {
 }
 
 /* ════════════════════════════════════════════════════════════════
- * 트랙 카드 (3개 연령별 룸)
+ * 트랙 카드 (3개 연령별 모임)
  * ════════════════════════════════════════════════════════════════ */
 #tracks { background: white; }
 .track-grid {
@@ -474,7 +474,7 @@ body {
 #categories { background: var(--c-cream); }
 .cat-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 16px;
 }
 @media (max-width: 900px) { .cat-grid { grid-template-columns: repeat(2, 1fr); } }
@@ -1147,6 +1147,8 @@ h3:focus, .life-result:focus { outline: none; }
 .track-link { border: none; cursor: pointer; font-size: 1rem; }
 .cat-card { width: 100%; font-size: 1rem; }
 .cat-card .title { display: block; }
+.cat-card .desc { display: block; font-size: 0.95rem; line-height: 1.55; color: var(--c-soil-soft); word-break: keep-all; }
+.cat-note { margin: 24px 0 0; color: var(--c-soil); word-break: keep-all; }
 
 /* 생활 궁합 안내 */
 #life-intro { background: var(--c-pine-mist); padding: 56px 0; }

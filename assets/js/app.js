@@ -239,7 +239,7 @@
               field('fee', '평일 낮 방 요금', '예: 90분 2만 원, 2시간 2만 5천 원', false) +
               '<div class="field-group"><label for="f-window">방문에 안이 보이는 유리창이 있나요?</label>' +
                 '<select class="field" id="f-window" name="window" required><option value="">선택해 주세요</option><option>있음</option><option>없음</option></select></div>'
-            : field('topic', kind === 'lead' ? '이끌고 싶은 모임' : kind === 'suggest' ? '나누고 싶은 이야기' : '하고 싶은 모임', kind === 'suggest' ? '예: 텃밭 가꾸기, 손주 돌보기' : '예: 파크골프', true, 'maxlength="60" value="' + esc(topic) + '"')) +
+            : field('topic', kind === 'lead' ? '이끌고 싶은 모임' : kind === 'suggest' ? '나누고 싶은 이야기' : '하고 싶은 모임', kind === 'suggest' ? '예: 텃밭 가꾸기, 손주 돌보기' : '예: 윷놀이', true, 'maxlength="60" value="' + esc(topic) + '"')) +
         (job ? field('job', '하시는 일', '예: 식당, 화물 운전', true, 'maxlength="40"') : '') +
         (wish ? (picked.slot && picked.slot !== '미정' ? '' : pick('slot', '원하는 시간', ['낮', '저녁', '둘 다 좋아요'])) + pick('room', '원하는 장소', ['노래방', '카페', '둘 다 좋아요']) +
           '<p class="field-help">카페 모임은 노래방 모임에 한 번 이상 오신 분만 참가하실 수 있습니다.</p>' : '') +
