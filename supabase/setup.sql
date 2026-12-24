@@ -28,8 +28,9 @@ create table if not exists public.applications (
   born        int,
   age_group   text,
   gender      text,
+  region      text,
   slot        text,
-  room        text,
+  avoid       text,
   job         text,
   free_time   text,
   shop        jsonb,
@@ -40,6 +41,9 @@ create table if not exists public.applications (
   agreed_at   timestamptz not null default now(),
   delete_after date
 );
+-- 예전 파일로 설치한 경우에도 새 칸을 더합니다
+alter table public.applications add column if not exists region text;
+alter table public.applications add column if not exists avoid text;
 create index if not exists applications_phone_idx on public.applications (phone, created_at);
 create index if not exists applications_event_idx on public.applications (event_key) where kind = 'meet';
 
@@ -145,12 +149,12 @@ begin
   then raise exception 'limit'; end if;
 
   insert into public.applications
-    (kind, event_key, topic, name, phone, born, age_group, gender, slot, room, job, free_time, shop)
+    (kind, event_key, topic, name, phone, born, age_group, gender, region, slot, avoid, job, free_time, shop)
   values (k,
     case when k = 'meet' then left(p->>'event_key', 40) end,
     left(p->>'topic', 80), nm, ph, bn, left(p->>'age', 20),
     case when k = 'meet' then p->>'gender' end,
-    left(p->>'slot', 20), case when k <> 'partner' then left(p->>'room', 20) end,
+    left(p->>'region', 30), left(p->>'slot', 120), left(p->>'avoid', 60),
     left(p->>'job', 40), left(p->>'when', 60),
     case when k = 'partner' then jsonb_build_object(
       '매장', left(p->>'shop', 60), '주소', left(p->>'area', 80), '방 크기', left(p->>'room', 60),

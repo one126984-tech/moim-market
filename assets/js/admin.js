@@ -93,7 +93,7 @@
     const k = KINDS[a.kind];
     const pay = pays.filter((p) => p.application_id === a.id);
     const open = pay.find((p) => !p.refunded_on);
-    const facts = [a.born ? a.born + '년생' : a.age_group, a.gender, a.job, a.slot, a.room, a.free_time]
+    const facts = [a.born ? a.born + '년생' : a.age_group, a.gender, a.job, a.region, a.slot, a.avoid ? '피하고 싶은 장소: ' + a.avoid : '', a.free_time]
       .concat(Object.entries(a.shop || {}).filter((r) => r[1]).map((r) => r[0] + ': ' + r[1])).filter(Boolean);
     return '<article class="adm-card" data-id="' + a.id + '">' +
       '<h2>' + esc(a.name) + ' ' + (a.status === '접수' ? '<span class="adm-new">새 신청</span>' : '') + '</h2>' +
@@ -122,9 +122,10 @@
     const fresh = (k) => rows.filter((r) => r.kind === k && r.status === '접수').length;
     const events = {};
     if (tab === 'meet') list.filter((r) => r.status === '확인' || r.status === '입금').forEach((r) => {
-      const e = events[r.event_key] = events[r.event_key] || { topic: r.topic, 남자: 0, 여자: 0, 입금: 0 };
+      const e = events[r.event_key] = events[r.event_key] || { topic: r.topic, 남자: 0, 여자: 0, 입금: 0, times: {} };
       e[r.gender] += 1;
       if (r.status === '입금') e.입금 += 1;
+      (r.slot || '').split(', ').filter(Boolean).forEach((t) => { e.times[t] = (e.times[t] || 0) + 1; });
     });
     $app.innerHTML =
       '<div class="adm-top"><h1>모임마켓 관리자</h1><button type="button" class="adm-btn" data-do="out">로그아웃</button></div>' +
@@ -133,7 +134,8 @@
         '<button type="button" data-tab="money" aria-pressed="' + (tab === 'money') + '">입금 장부</button>' +
         '<button type="button" data-tab="set" aria-pressed="' + (tab === 'set') + '">알림</button></div>' +
       Object.entries(events).map(([k, e]) => '<div class="adm-card"><strong>' + esc(e.topic) + '</strong> <span class="adm-sub">' + esc(k) + '</span>' +
-        '<p>확인한 신청 ' + (e.남자 + e.여자) + '명 (남자 ' + e.남자 + ', 여자 ' + e.여자 + '), 입금 ' + e.입금 + '명</p></div>').join('') +
+        '<p>확인한 신청 ' + (e.남자 + e.여자) + '명 (남자 ' + e.남자 + ', 여자 ' + e.여자 + '), 입금 ' + e.입금 + '명</p>' +
+        (Object.keys(e.times).length ? '<p>고른 시간: ' + Object.entries(e.times).sort((x, y) => y[1] - x[1]).map((t) => esc(t[0]) + ' ' + t[1] + '명').join(', ') + '</p>' : '') + '</div>').join('') +
       (tab === 'meet' ? '<p class="adm-sub">전화로 확인한 뒤 ‘확인함’으로 바꾸면 사이트의 모집 인원에 들어갑니다. 사이트에는 3명부터 나옵니다.</p>' : '') +
       (tab === 'set' ? settingsForm() : tab === 'money' ? moneyList() : list.length ? list.map(card).join('') : '<p class="adm-card">아직 신청이 없습니다.</p>');
     if (tab === 'set') api('/rest/v1/settings?select=alert_topic').then((s) => {

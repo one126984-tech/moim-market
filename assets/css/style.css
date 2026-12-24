@@ -1360,5 +1360,21 @@ h3:focus, .life-result:focus { outline: none; }
   .event-card:only-child .event-body { flex: 1; padding: 32px; }
 }
 
-/* 카페 모임을 숨긴 동안에는 노래방 안내 카드 하나를 넓게 보여 줍니다 */
-.place-grid:has(> [data-cafe][hidden]) { grid-template-columns: 1fr; }
+/* 장소와 시간 · 신청 창에서 여러 개 고르기 */
+.place-card p { margin: 0; color: var(--c-soil-soft); word-break: keep-all; }
+.time-chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.time-chips li { padding: 16px 18px; border-radius: 16px; background: var(--c-pine-mist); font-weight: 700; text-align: center; word-break: keep-all; }
+@media (max-width: 900px) { .time-chips { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 420px) { .time-chips { grid-template-columns: 1fr; } }
+.fee-box { margin-top: 32px; padding: 24px 28px; border-radius: 20px; background: var(--c-peach); }
+.fee-box h3 { font-family: 'Gowun Batang', serif; font-size: 1.4rem; margin: 0 0 6px; }
+.fee-box p { margin: 0; word-break: keep-all; }
+#seat { background: var(--c-cream); }
+.seat-lead { margin: 0; max-width: 760px; font-size: 1.1rem; word-break: keep-all; }
+#install { background: white; padding: 56px 0; }
+.life-banner > button { flex-shrink: 0; }
+.multi { border: none; padding: 0; min-width: 0; }
+.multi legend { padding: 0; margin-bottom: 8px; font-size: 1rem; font-weight: 600; }
+.multi label.life-opt { display: flex; font-size: 1rem; margin-bottom: 8px; color: var(--c-soil); }
+.multi label.life-opt input { margin: 0; }
+@media (min-width: 1000px) { .how-list { grid-template-columns: repeat(5, 1fr); } }

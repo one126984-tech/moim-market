@@ -27,20 +27,22 @@
     } finally { clearTimeout(timer); }
   }
 
-  // 모임 = 공통 내용 + 장소(rooms) + 시간(slots) + 그 모임에만 적은 내용
-  // showCafe 가 false 면 장소가 '미정'인 모임을 노래방 모임으로 안내합니다
-  const CAFE = CFG.showCafe === true;
-  document.querySelectorAll('[data-cafe]').forEach((el) => { el.hidden = !CAFE; });
-  document.querySelectorAll('[data-nocafe]').forEach((el) => { el.hidden = CAFE; });
+  // 모임 = 공통 내용 + 장소(rooms) + 그 모임에만 적은 내용
+  const AREAS = CFG.areas || [];
+  const TIMES = CFG.times || [];
+  const AVOID = CFG.avoid || [];
   const EVENTS = (CFG.events || []).map((ev) => {
-    const room = (CFG.rooms || {})[!CAFE && ev.room === '미정' ? '노래방' : ev.room] || {};
-    const slot = (CFG.slots || {})[ev.slot] || {};
+    const room = (CFG.rooms || {})[ev.room] || {};
     return {
-      ...CFG.common, ...room, ...slot, ...ev,
-      tags: [slot.tag, room.tag].filter(Boolean),
-      notes: [...(ev.notes || []), ...(room.notes || []), ...(slot.notes || [])]
+      ...CFG.common, ...room, ...ev,
+      askTime: !ev.time, askPlace: !room.place,   // 아직 정하지 않은 것만 신청 창에서 묻습니다
+      time: ev.time || TIMES.join(', ') + ' 가운데 고름 (90분)',
+      tags: [room.tag].filter(Boolean),
+      notes: [...(ev.notes || []), ...(room.notes || [])]
     };
   });
+  // 모집 중인 모임은 제목 앞에 지역을 붙입니다. 희망자를 받는 주제는 아직 지역이 없습니다
+  const fullTitle = (ev) => (!ev.waiting && ev.area ? '[' + ev.area + '] ' : '') + ev.title;
   const BIZ = CFG.business || {};
   const TALK = CFG.talk || {};
 
@@ -171,7 +173,7 @@
   const ALL_AGES = ['20대', '30대', '40대', '50대', '60대', '70대 이상'];
   const KINDS = {
     meet: {
-      title: '모임 참가 신청', sub: '지금은 돈을 내지 않습니다. 날짜가 정해지면 입금 계좌를 문자로 알려드립니다.',
+      title: '모임 참가 신청', sub: '지금은 돈을 내지 않습니다. 날짜와 장소가 정해진 뒤, 참석하실 분만 입금하시면 됩니다.',
       keep: '모임이 끝난 뒤 30일 안에 삭제(입금·환불 기록은 5년)', rules: true
     },
     interest: {
@@ -183,7 +185,7 @@
       keep: '등록한 날부터 6개월 안에 삭제'
     },
     lead: {
-      title: '진행자 문의', sub: '이끌고 싶은 놀이나 모임을 알려 주세요.',
+      title: '진행자 문의', sub: '이끌고 싶은 모임을 알려 주세요.',
       keep: '문의 처리 후 30일 안에 삭제', noAge: true
     },
     partner: {
@@ -207,8 +209,12 @@
   const pick = (name, label, options) => '<div class="field-group"><label for="f-' + name + '">' + label + '</label>' +
     '<select class="field" id="f-' + name + '" name="' + name + '" required><option value="">선택해 주세요</option>' +
     options.map((t) => '<option>' + esc(t) + '</option>').join('') + '</select></div>';
+  // 여러 개를 고르는 칸
+  const pickMany = (name, label, options) => '<fieldset class="field-group multi"><legend>' + label + '</legend>' +
+    options.map((t) => '<label class="life-opt"><input type="checkbox" name="' + name + '" value="' + esc(t) + '"><span>' + esc(t) + '</span></label>').join('') + '</fieldset>';
+  const FAR = '다른 지역';
 
-  function openApply(kind, preset) {
+  function openApply(kind, preset, region) {
     const k = KINDS[kind] || KINDS.meet;
 
     if (FORM_URL && !DB) {
@@ -232,7 +238,7 @@
     let picked2 = null; // 참가 신청하는 모임
     const picked = EVENTS.find((e) => e.title === topic) || {};
     const note = picked.applyNote;
-    const wish = kind === 'suggest' || (kind === 'interest' && picked.waiting);   // 원하는 시간과 장소를 고르는 신청
+    const wish = kind === 'suggest' || kind === 'interest';
     const job = wish && picked.askJob;
     if (k.rules) {
       const open = EVENTS.filter((e) => !e.closed && !e.waiting && !isFull(e));
@@ -244,18 +250,22 @@
       years = bornYears(ev);
       seats = ev.seats && ev;
     } else {
-      const wait = EVENTS.find((e) => e.waiting && e.title === topic);
-      if (wait && wait.ages && wait.ages.length) ages = wait.ages;
-      if (wait) years = bornYears(wait);
+      if (picked.ages && picked.ages.length) ages = picked.ages;
+      years = bornYears(picked);
     }
+    const ask = wish || !!picked2;                          // 지역을 묻는 신청
+    const askTime = wish || !!(picked2 && picked2.askTime);
+    const askPlace = wish || !!(picked2 && picked2.askPlace);
+    const moved = region && kind === 'interest';            // 모집하지 않는 지역을 골라 넘어온 경우
 
     openModal(
       '<h3>' + k.title + '</h3>' +
-      '<p class="modal-sub">' + k.sub + (note ? ' <strong>' + esc(note) + '</strong>' : '') + '</p>' +
+      '<p class="modal-sub">' + k.sub + (note ? ' <strong>' + esc(note) + '</strong>' : '') +
+        (moved ? ' <strong>고르신 지역은 아직 모집하지 않아 희망자로 받습니다.</strong>' : '') + '</p>' +
       (TEL ? '<p class="call-line">적기 어려우시면 <a href="tel:' + TEL + '">' + esc(PHONE) + '</a>로 전화 주세요.</p>' : '') +
       '<form id="apply-form">' +
         (k.rules
-          ? '<p class="picked">신청 모임<strong>' + esc(topic) + '</strong></p><input type="hidden" name="topic" value="' + esc(topic) + '">'
+          ? '<p class="picked">신청 모임<strong>' + esc(fullTitle(picked2)) + '</strong></p><input type="hidden" name="topic" value="' + esc(topic) + '">'
           : k.shop
             ? field('shop', '매장 이름', '예: 행복노래연습장', true) +
               field('area', '매장 주소', '예: 김포시 구래동 000-0, 3층', true, 'maxlength="80"') +
@@ -264,10 +274,14 @@
               field('fee', '평일 낮 방 요금', '예: 90분 2만 원, 2시간 2만 5천 원', false) +
               '<div class="field-group"><label for="f-window">방문에 안이 보이는 유리창이 있나요?</label>' +
                 '<select class="field" id="f-window" name="window" required><option value="">선택해 주세요</option><option>있음</option><option>없음</option></select></div>'
-            : field('topic', kind === 'lead' ? '이끌고 싶은 모임' : kind === 'suggest' ? '나누고 싶은 이야기' : '하고 싶은 모임', kind === 'suggest' ? '예: 텃밭 가꾸기, 손주 돌보기' : '예: 윷놀이', true, 'maxlength="60" value="' + esc(topic) + '"')) +
+            : field('topic', kind === 'lead' ? '이끌고 싶은 모임' : kind === 'suggest' ? '나누고 싶은 이야기' : '하고 싶은 모임', kind === 'suggest' ? '예: 텃밭 가꾸기, 손주 돌보기' : '예: 혼자 사는 이야기', true, 'maxlength="60" value="' + esc(topic) + '"')) +
         (job ? field('job', '하시는 일', '예: 식당, 화물 운전', true, 'maxlength="40"') : '') +
-        (wish ? (picked.slot && picked.slot !== '미정' ? '' : pick('slot', '원하는 시간', ['낮', '저녁', '둘 다 좋아요'])) + (CAFE ? pick('room', '원하는 장소', ['노래방', '카페', '둘 다 좋아요']) +
-          '<p class="field-help">카페 모임은 노래방 모임에 한 번 이상 오신 분만 참가하실 수 있습니다.</p>' : '') : '') +
+        (ask ? pick('region', '모임에 나오실 지역', [...AREAS, FAR]) +
+          '<div data-far hidden>' + field('far', '어느 지역인가요?', '예: 인천 서구, 부산 해운대구', true, 'maxlength="30" disabled') + '</div>' : '') +
+        (askTime ? pickMany('slot', '나올 수 있는 시간 (여러 개 고를 수 있습니다)', TIMES) +
+          '<p class="field-help">가장 많이 고르신 시간부터 엽니다. 모임은 90분입니다.</p>' : '') +
+        (askPlace ? pickMany('avoid', '꼭 피하고 싶은 장소 (선택)', AVOID) +
+          '<p class="field-help">없으면 비워 두세요. 장소는 인원이 모인 뒤 함께 정합니다.</p>' : '') +
         field('name', '이름 또는 별명', '', true, 'maxlength="20" autocomplete="name"') +
         field('phone', '연락받을 전화번호', '010-0000-0000', true, 'type="tel" maxlength="14" autocomplete="tel"') +
         (k.noAge ? '' :
@@ -281,10 +295,10 @@
             seatList(seats).map(([g]) => genderFull(seats, g)
               ? '<option disabled>' + esc(g) + ' (마감)</option>' : '<option>' + esc(g) + '</option>').join('') +
           '</select></div>' : '') +
-        field('when', k.shop ? '방이 비는 요일과 시간' : '편한 요일과 시간', '예: 평일 오후 2시 이후', false) +
+        (askTime || !ask ? field('when', k.shop ? '방이 비는 요일과 시간' : askTime ? '위에 없는 편한 시간' : '편한 요일과 시간', askTime ? '예: 평일 저녁 7시' : '예: 평일 오후 2시 이후', false) : '') +
         '<div class="consent-box">' +
           '<strong>개인정보 수집 안내</strong>' +
-          '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : years ? ', 출생연도' : ', 연령대') + (seats ? ', 성별' : '') + (wish ? (CAFE ? ', 원하는 시간과 장소' : ', 원하는 시간') : '') + (job ? ', 하시는 일' : '') + (k.shop ? ', 매장 이름과 주소, 방 크기, 요금, 비는 시간' : ', 편한 시간') + '</li>' +
+          '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : years ? ', 출생연도' : ', 연령대') + (seats ? ', 성별' : '') + (ask ? ', 지역' : '') + (askPlace ? ', 피하고 싶은 장소' : '') + (job ? ', 하시는 일' : '') + (k.shop ? ', 매장 이름과 주소, 방 크기, 요금, 비는 시간' : askTime || !ask ? ', 편한 시간' : '') + '</li>' +
           '<li>목적: ' + (k.shop ? '제휴 확인과 모임 진행' : '신청 확인과 일정 안내') + (k.rules ? ', 남녀 인원 안내, 참가비 확인과 환불' : '') + '</li>' +
           '<li>보관: ' + k.keep + '</li>' +
           (DB ? '<li>보관 장소: 수파베이스(Supabase) 서버</li>' : '') +
@@ -298,16 +312,36 @@
       '</form>',
       (root) => {
         root.querySelector('[data-other-age]')?.addEventListener('click', () => openApply('interest', '다른 연령대 모임'));
+        const $region = root.querySelector('[name=region]');
+        const $far = root.querySelector('[data-far]');
+        const showFar = () => {
+          const on = $region.value === FAR;
+          $far.hidden = !on;
+          $far.querySelector('input').disabled = !on;
+        };
+        $region?.addEventListener('change', () => {
+          // 모집 중인 지역이 아니면 같은 주제의 희망자 접수로 바꿉니다
+          if (picked2 && $region.value && $region.value !== picked2.area) return openApply('interest', topic, $region.value);
+          showFar();
+        });
+        if ($region && region) { $region.value = region; showFar(); }
         root.querySelector('#apply-form').addEventListener('submit', (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
-          const get = (n) => (fd.get(n) || '').toString().trim();
-          if (!get('name') || !(k.shop ? get('shop') && get('area') : get('topic'))) return toast('빈칸을 채워 주세요.');
+          const get = (n) => fd.getAll(n).map((v) => v.toString().trim()).filter(Boolean).join(', ');
+          if (get('far')) fd.set('region', get('far'));
+          fd.delete('far');
+          if (askTime && !get('slot') && !get('when')) {
+            root.querySelector('[name=slot]').focus();
+            return toast('나올 수 있는 시간을 하나 이상 골라 주세요.');
+          }
+          if (picked2) fd.set('topic', fullTitle(picked2));
+          if (!get('name') || (ask && !get('region')) || !(k.shop ? get('shop') && get('area') : get('topic'))) return toast('빈칸을 채워 주세요.');
           if (!/^0\d{8,10}$/.test(digits(get('phone')))) return toast('전화번호를 다시 확인해 주세요.');
           const lines = [
             '[모임마켓 ' + k.title + ']',
-            ...[['내용', 'topic'], ['하는 일', 'job'], ['원하는 시간', 'slot'], ['매장', 'shop'], ['주소', 'area'], [k.shop ? '방 크기' : '원하는 장소', 'room'], ['방 요금', 'fee'], ['유리창', 'window'], ['이름', 'name'],
-              ['전화', 'phone'], ['출생연도', 'born'], ['연령대', 'age'], ['성별', 'gender'], [k.shop ? '비는 시간' : '편한 시간', 'when']]
+            ...[['내용', 'topic'], ['하는 일', 'job'], ['지역', 'region'], ['나올 수 있는 시간', 'slot'], ['피하고 싶은 장소', 'avoid'], ['매장', 'shop'], ['주소', 'area'], ['방 크기', 'room'], ['방 요금', 'fee'], ['유리창', 'window'], ['이름', 'name'],
+              ['전화', 'phone'], ['출생연도', 'born'], ['연령대', 'age'], ['성별', 'gender'], [k.shop ? '비는 시간' : askTime ? '다른 편한 시간' : '편한 시간', 'when']]
               .filter((r) => get(r[1])).map((r) => r[0] + ': ' + get(r[1])),
             '만 19세 이상, 개인정보 수집 동의함' + (k.rules ? ', 모임 약속·환불 안내 동의함' : '') + (k.shop ? ', 노래연습장업 등록 매장임' : '')
           ];
@@ -381,10 +415,10 @@
     const sure = seatOk(ev, '입금');
     const left = cap - applied;
     const need = Math.max(0, (ev.minPeople || 0) - applied);
-    const msg = left <= 0 ? (sure ? '모임 확정! 모집을 마감했습니다' : '자리가 모두 찼습니다. 입금 확인 중입니다')
+    const msg = left <= 0 ? (sure ? '모임 확정! 모집을 마감했습니다' : '자리가 모두 찼습니다. ' + (ev.askTime || ev.askPlace ? '시간과 장소를 정하고 있습니다' : '입금 확인 중입니다'))
       : sure ? '모임 확정! 남은 자리 ' + left + '명'
-      : !need ? '지금 ' + applied + '명 신청, 입금 확인 중입니다'
-      : show ? need + '명만 더 오시면 열립니다'
+      : !need ? '지금 ' + applied + '명 신청, ' + (ev.askTime || ev.askPlace ? '시간과 장소를 정하고 있습니다' : '입금 확인 중입니다')
+      : show ? '지금 ' + applied + '명이 신청했습니다'
       : '모집을 시작했습니다';
     const tone = (i) => i === 0 ? 'is-m' : 'is-w';
     const filled = show ? seatList(ev).flatMap(([, s], i) => Array(s.신청).fill(tone(i))).slice(0, cap) : [];
@@ -395,7 +429,7 @@
       '<p class="seat-legend">' + seatList(ev).map(([g, s], i) =>
         '<span><i class="' + tone(i) + '" aria-hidden="true"></i>' + g + ' <strong>' + s.신청 + '명</strong></span>').join('') +
         (left > 0 ? '<span><i aria-hidden="true"></i>빈자리 ' + left + '명</span>' : '') + '</p>' : '') +
-      '<p class="seat-note">' + ev.minPeople + '명 이상 모이면 열리고, ' + cap + '명까지 받습니다. 한쪽 성별은 ' + genderMax(ev) + '명까지입니다.' +
+      '<p class="seat-note">' + (ev.askTime ? '같은 시간에 ' : '') + ev.minPeople + '명 이상 모이면 열리고, ' + cap + '명까지 받습니다. 한쪽 성별은 ' + genderMax(ev) + '명까지입니다.' +
         (show && ev.seatsDate ? ' (' + esc(ev.seatsDate) + ' 기준)' : '') + '</p></div>';
   }
   const applyBtn = (ev) => ev.closed || isFull(ev)
@@ -415,9 +449,9 @@
         '<div class="event-thumb t-music" aria-hidden="true">' + esc(ev.emoji) + '</div>' +
         '<div class="event-body">' +
           tagList(ev) +
-          '<h3>' + esc(ev.title) + '</h3>' +
+          '<h3>' + esc(fullTitle(ev)) + '</h3>' +
           '<p class="desc">' + esc(ev.desc) + '</p>' +
-          factList([['날짜', ev.date], ['시간', ev.time], ['지역', ev.area], ['연령대', ageText(ev)], ['인원', ev.people], ['참가비', ev.price], ['포함', ev.includes]]) +
+          factList([['날짜', ev.date], ['시간', ev.time], ['지역', ev.waiting ? '희망자가 모인 곳부터 엽니다' : ev.area], ['연령대', ageText(ev)], ['인원', ev.people], ['참가비', ev.price], ['포함', ev.includes]]) +
           seatBar(ev) + applyBtn(ev) + moreLink(ev, 'btn-secondary btn-block event-more') +
         '</div>' +
       '</article>').join('') : '<p class="empty-note">다음 모임을 준비하고 있습니다. 아래에서 원하는 주제를 알려 주세요.</p>';
@@ -438,19 +472,18 @@
   if ($detail) {
     const no = parseInt(new URLSearchParams(location.search).get('no'), 10) || 1;
     const ev = EVENTS[no - 1] || EVENTS[0];
-    const place = (ev && ev.place) || '노래방';
+    const place = (ev && ev.place) || '모임 장소';
     const steps = (ev && ev.steps) || [
-      ['10분', '인사', '진행자인 노래방 사장님이 이용 방법과 모임 약속을 안내합니다. 반장도 정합니다.'],
-      ['55분', '대화', '반장이 순서를 챙기고, 돌아가며 편하게 이야기합니다.'],
-      ['15분', '노래', '하고 싶은 분만 부릅니다. 듣기만 해도 좋습니다.'],
-      ['10분', '마무리', '진행자가 마무리 인사를 합니다. 끝나면 여성분이 먼저, 남성분은 10분쯤 뒤에 나갑니다.']
+      ['10분', '인사', '모임 약속을 안내하고, 제비뽑기로 자리를 정합니다. 반장도 정합니다.'],
+      ['70분', '대화', '반장이 순서를 챙기고, 돌아가며 이야기합니다. 중간에 원하는 분만 병뚜껑 튕기기나 생수병 세우기 같은 가벼운 놀이를 할 수 있습니다.'],
+      ['10분', '마무리', '한마디씩 나눕니다. 끝나면 여성분이 먼저, 남성분은 10분쯤 뒤에 나갑니다.']
     ];
     $detail.innerHTML = !ev ? '<h1 class="section-title">다음 모임을 준비하고 있습니다</h1>' :
       tagList(ev) +
-      '<h1 class="section-title">' + esc(ev.title) + '</h1>' +
+      '<h1 class="section-title">' + esc(fullTitle(ev)) + '</h1>' +
       '<p class="section-sub">' + esc(ev.desc) + '</p>' +
       '<div class="detail-card">' +
-        factList([['연령대', ageText(ev)], ['날짜', ev.date], ['시간', ev.time], ['지역', ev.area],
+        factList([['연령대', ageText(ev)], ['날짜', ev.date], ['시간', ev.time], ['지역', ev.waiting ? '희망자가 모인 곳부터 엽니다' : ev.area],
           ['정확한 장소', '입금하신 분께 문자로 알려드립니다'], ['만나는 곳', ev.meetAt], ['주차', ev.parking],
           ['인원', ev.people], ['참가비', ev.price], ['포함', ev.includes]]) +
         seatBar(ev) + applyBtn(ev) +
@@ -462,11 +495,12 @@
       '<ol class="plain-list">' +
         (ev.waiting
           ? '<li>‘열리면 연락받기’로 희망한다고 알려 주세요. 돈을 내지 않으며, 신청이 확정된 것도 아닙니다.</li>' +
-            '<li>희망하시는 분이 모이면 날짜를 정해 참가하실지 문자로 여쭙니다.</li>'
+            '<li>같은 지역과 시간에 희망하시는 분이 모이면 참가하실지 문자로 여쭙니다.</li>'
           : '<li>' + (DB ? '신청 창에 적어 보냅니다.' : '신청 문자를 보냅니다.') + ' 이때는 돈을 내지 않습니다.</li>') +
-        '<li>날짜가 정해지면 입금 계좌를 문자로 알려드립니다.' + (PHONE ? ' 계좌 문자는 <span class="nowrap">' + esc(PHONE) + '</span>에서만 보냅니다.' : '') + '</li>' +
-        '<li>입금이 확인되면 ' + place + ' 이름과 주소를 문자로 보내드립니다.</li>' +
-        '<li>당일 ' + (ev.place ? '정해진 ' + place + '에서 만납니다.' : '노래방 건물 앞에서 만나 함께 들어갑니다.') + '</li>' +
+        (ev.askPlace ? '<li>같은 시간에 4명 이상 모이면 장소 후보를 문자로 보내드리고, 모인 분들의 의견으로 정합니다.</li>' : '') +
+        '<li>날짜와 장소가 정해지면 참석하실지 여쭙고 입금 계좌를 문자로 알려드립니다.' + (PHONE ? ' 계좌 문자는 <span class="nowrap">' + esc(PHONE) + '</span>에서만 보냅니다.' : '') + '</li>' +
+        '<li>입금이 확인되면 ' + esc(place) + '의 정확한 이름과 주소를 문자로 보내드립니다.</li>' +
+        '<li>당일 ' + (ev.meetAt ? esc(ev.meetAt) + '.' : '문자로 알려드린 곳에서 만납니다.') + '</li>' +
       '</ol>' +
       '<div class="refund-box"><h2>환불 안내</h2><ul class="plain-list">' +
         '<li><strong>' + esc(ev.minText || ev.minPeople + '명 이상 모이지 않으면') + '</strong> 모임을 열지 않고 전액 돌려드립니다.</li>' +
@@ -474,6 +508,7 @@
         '<li>돌려드릴 돈은 3영업일 안에 보내드립니다.</li>' +
         '<li><strong>당일에 취소하시거나 오지 않으시면</strong> 돌려드리지 않습니다. 예약과 준비가 끝난 뒤이기 때문입니다.</li>' +
         (ev.refundNotes || []).map((t) => '<li>' + esc(t) + '</li>').join('') +
+        '<li>당일에 두 분만 오시면 모임을 열지 않고, 오신 분께 전액 돌려드립니다.</li>' +
         '<li>저희 사정으로 모임을 열지 못하면 당일이라도 전액 돌려드립니다.</li>' +
       '</ul></div>' +
       '<h2 class="detail-h">90분은 이렇게 보냅니다</h2>' +
@@ -487,7 +522,7 @@
         '<p>살아온 이야기나 가족 이야기는 괜찮습니다. 자랑만 빼 주세요. 이야기가 그쪽으로 흐르면 반장이 웃으며 다음 분께 순서를 넘깁니다.</p></div>' : '') +
       '<h2 class="detail-h">미리 알아두세요</h2>' +
       '<ul class="plain-list">' +
-        '<li>' + esc(ev.feeNote || '참가비는 남녀가 같습니다. 노래방비와 음료수가 들어 있어 따로 내실 돈은 없습니다.') + '</li>' +
+        '<li>' + esc(ev.feeNote || '참가비는 남녀 모두 3만 원이며, 장소 이용료와 음료 한 잔(5천 원까지)이 들어 있습니다. 더 비싼 음료의 차액과 추가 주문은 각자 내십니다.') + '</li>' +
         '<li>남녀 비율은 맞추지 않습니다. 3명 이상 신청하면 지금 남녀가 몇 명인지 보여 드리고, 한쪽이 한 분뿐이면 입금하시기 전에 알려드립니다.</li>' +
         '<li>당일 입구에서 신분증의 출생연도만 눈으로 확인합니다. 신분증 사진은 받지 않습니다.</li>' +
         '<li>모임에서는 별명만 쓰고, 연락처를 묻거나 2차를 권하지 않습니다. 사진, 영상, 녹음도 하지 않습니다.</li>' +
@@ -497,7 +532,7 @@
       '</ul>' +
       (EVENTS.length > 1 ? '<h2 class="detail-h">다른 주제도 있습니다</h2>' + EVENTS.map((o, i) => o === ev ? '' :
         '<a class="other-event" href="./meeting.html?no=' + (i + 1) + '"><span aria-hidden="true">' + esc(o.emoji) + '</span>' +
-        '<span><strong>' + esc(o.title) + '</strong>' + (o.waiting ? '희망자 접수 중' : esc(o.time)) + '</span></a>').join('') : '');
+        '<span><strong>' + esc(fullTitle(o)) + '</strong>' + (o.waiting ? '희망자 접수 중' : esc(o.time)) + '</span></a>').join('') : '');
   }
 
   }
@@ -565,7 +600,10 @@
   window.addEventListener('appinstalled', () => { installEvent = null; toast('모임마켓을 추가했습니다.'); });
   const isApp = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const $install = document.querySelectorAll('[data-install]');
-  if (isApp) $install.forEach((b) => { b.hidden = true; });
+  if (isApp) {
+    $install.forEach((b) => { b.hidden = true; });
+    document.querySelectorAll('[data-install-box]').forEach((b) => { b.hidden = true; });
+  }
 
   function installSteps() {
     const ua = navigator.userAgent;
