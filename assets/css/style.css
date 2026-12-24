@@ -1384,3 +1384,5 @@ h3:focus, .life-result:focus { outline: none; }
 .notice-bar button:hover { background: white; }
 .call-line a { font-size: 1.15rem; }
 #install { background: var(--c-cream); }
+.ask-line { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--c-line); text-align: center; }
+.ask-line a { color: var(--c-pine); font-weight: 700; white-space: nowrap; }

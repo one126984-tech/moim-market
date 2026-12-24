@@ -258,7 +258,6 @@
       '<h3>' + k.title + '</h3>' +
       '<p class="modal-sub">' + k.sub + (note ? ' <strong>' + esc(note) + '</strong>' : '') +
         (moved ? ' <strong>고르신 지역은 아직 모집하지 않아 희망자로 받습니다.</strong>' : '') + '</p>' +
-      (TEL ? '<p class="call-line">전화로도 신청하실 수 있습니다.<br>신청·문의 <a href="tel:' + TEL + '">' + esc(PHONE) + '</a></p>' : '') +
       '<form id="apply-form">' +
         (k.rules
           ? '<p class="picked">신청 모임<strong>' + esc(fullTitle(picked2)) + '</strong></p><input type="hidden" name="topic" value="' + esc(topic) + '">'
@@ -296,6 +295,7 @@
         '<label class="check-row"><input type="checkbox" name="agree" required><span>[필수] 만 19세 이상이며, 개인정보 수집에 동의합니다.</span></label>' +
         (k.rules ? '<label class="check-row"><input type="checkbox" name="rules" required><span>[필수] <a href="./rules.html" target="_blank" rel="noopener">모임 약속</a>을 지키겠습니다. 하루 전까지 취소하면 전액 환불되고, 당일 취소나 불참은 환불되지 않는 것을 확인했습니다.</span></label>' : '') +
         '<button type="submit" class="btn-primary btn-block">' + (DB ? '신청 보내기' : '다음') + '</button>' +
+        (TEL ? '<p class="ask-line">문자 문의 <a href="sms:' + TEL + '">' + esc(PHONE) + '</a></p>' : '') +
       '</form>',
       (root) => {
         root.querySelector('[data-other-age]')?.addEventListener('click', () => openApply('interest', '다른 연령대 모임'));
@@ -350,7 +350,7 @@
     openModal(
       '<h3>신청이 접수되었습니다</h3>' +
       '<p class="modal-sub">' + (k.rules ? '운영자가 확인한 뒤 문자로 연락드립니다. 아직 돈을 보내지 마세요.' : '운영자가 확인한 뒤 연락드립니다.') + '</p>' +
-      (TEL ? '<p class="call-line">바꾸거나 취소하시려면 <a href="tel:' + TEL + '">' + esc(PHONE) + '</a>로 알려 주세요.</p>' : '') +
+      (TEL ? '<p class="call-line">바꾸거나 취소하시려면 <a href="sms:' + TEL + '">' + esc(PHONE) + '</a>로 문자 주세요.</p>' : '') +
       '<button type="button" class="btn-primary btn-block" data-close>확인</button>'
     );
   }
@@ -365,7 +365,7 @@
         (KAKAO_URL ? '<button type="button" class="btn-secondary btn-block" data-kakao>내용 복사하고 카카오톡 열기</button>' : '') +
         '<button type="button" class="btn-secondary btn-block" data-copy>내용만 복사하기</button>' +
       '</div>' +
-      (TEL ? '<p class="send-note">컴퓨터에서는 내용을 복사해 ' + esc(PHONE) + ' 번으로 보내거나 전화해 주세요.</p>' : ''),
+      (TEL ? '<p class="send-note">컴퓨터에서는 내용을 복사해 ' + esc(PHONE) + ' 번으로 문자를 보내 주세요.</p>' : ''),
       (root) => {
         root.querySelector('.send-preview').textContent = text;
         root.querySelector('[data-copy]').addEventListener('click', async () => {
@@ -474,7 +474,7 @@
           ['정확한 장소', '입금하신 분께 문자로 알려드립니다'], ['만나는 곳', ev.meetAt], ['주차', ev.parking],
           ['인원', ev.people], ['참가비', ev.price], ['포함', ev.includes]]) +
         seatBar(ev) + applyBtn(ev) +
-        (TEL ? '<a class="btn-secondary btn-block event-more" href="tel:' + TEL + '">전화로 물어보기 ' + esc(PHONE) + '</a>' : '') +
+        (TEL ? '<a class="btn-secondary btn-block event-more" href="sms:' + TEL + '">문자로 물어보기 ' + esc(PHONE) + '</a>' : '') +
       '</div>' +
       ((ev.notes || []).length ? '<h2 class="detail-h">이 모임에서 꼭 지킬 것</h2>' +
         '<ul class="plain-list">' + ev.notes.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '') +
@@ -555,7 +555,7 @@
     const rows = [
       ['운영', BIZ.name], ['대표', BIZ.owner], ['주소', BIZ.address],
       ['사업자등록번호', BIZ.bizNo], ['통신판매업 신고', BIZ.mailOrder],
-      ['이메일', BIZ.email], ['신청·문의', PHONE]
+      ['이메일', BIZ.email], ['문자 문의', PHONE]
     ].filter((r) => r[1]);
     el.innerHTML = rows.length
       ? rows.map((r) => esc(r[0]) + ' <span class="nowrap">' + esc(r[1]) + '</span>').join('<br>')
@@ -610,7 +610,7 @@
       '<ol class="install-steps">' + s.steps.map((t) => '<li>' + t + '</li>').join('') + '</ol>' +
       (s.kakao ? '<a class="btn-primary btn-block" href="kakaotalk://web/openExternal?url=' + encodeURIComponent('https://www.moimmarket.com/') + '">다른 인터넷 앱으로 열기</a>' : '') +
       (s.copy ? '<button type="button" class="btn-secondary btn-block event-more" data-copy-url>주소 복사하기</button>' : '') +
-      '<p class="send-note">어려우시면 ' + (PHONE ? '<a href="tel:' + TEL + '">' + esc(PHONE) + '</a>로 전화 주세요.' : '운영자에게 물어보세요.') + '</p>',
+      '<p class="send-note">어려우시면 ' + (PHONE ? '<a href="sms:' + TEL + '">' + esc(PHONE) + '</a>로 문자 주세요.' : '운영자에게 물어보세요.') + '</p>',
       (root) => root.querySelector('[data-copy-url]')?.addEventListener('click', async () => {
         toast(await copyText('https://www.moimmarket.com') ? '주소를 복사했습니다.' : 'moimmarket.com 을 직접 적어 주세요.');
       })
