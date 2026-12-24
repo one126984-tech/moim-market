@@ -12,6 +12,16 @@ window.MOIM_CONFIG = {
     formUrl:  ''    // 네이버폼·구글폼 주소. 채우면 모든 신청 버튼이 이 폼으로 바로 연결됩니다
   },
 
+  /* 저장 기능(수파베이스): 켜면 신청이 문자 대신 데이터베이스에 저장됩니다
+        켜는 순서는 supabase/README.md 에 있습니다. url 과 key 가 비어 있으면 true 여도 켜지지 않습니다
+        key 에는 'sb_publishable_' 로 시작하는 공개용 키만 넣으세요. 'sb_secret_' 키는 절대 넣지 마세요 */
+  database: {
+    enabled: false,
+    url: '',        // 예: 'https://abcdefgh.supabase.co'
+    key: '',        // 예: 'sb_publishable_...'
+    since: ''       // 켠 날짜. 개인정보처리방침의 적용 날짜가 됩니다. 예: '2027년 1월 20일'
+  },
+
   /* 2) 모든 모임에 똑같이 들어가는 내용 */
   common: {
     ages: ['50대', '60대'],            // 신청할 수 있는 연령대
@@ -97,6 +107,7 @@ window.MOIM_CONFIG = {
     {
       emoji: '🌿',
       title: '은퇴 뒤 무엇을 하며 지낼까',
+      key: 'retire-1',                 // 저장 기능에서 회차를 구분하는 이름. 다음 회차를 열 때 'retire-2'처럼 바꾸세요
       desc: '은퇴했거나 준비하는 분들이 하루 보내는 법과 새로 해 보고 싶은 일을 나눕니다.',
       waiting: false,                  // true 로 두면 '희망자 접수 중'으로 바뀝니다
       room: '노래방', slot: '낮',
@@ -118,6 +129,7 @@ window.MOIM_CONFIG = {
     {
       emoji: '🏠',
       title: '혼자 사는 이야기',
+      key: 'alone-1',
       desc: '혼자 지내며 좋은 점과 불편한 점, 살림 요령을 나눕니다.',
       waiting: true, room: '미정', slot: '미정',
       date: '같은 주제에 희망자가 모이면 정합니다',
@@ -134,6 +146,7 @@ window.MOIM_CONFIG = {
     {
       emoji: '🤲',
       title: '부모님 돌보는 이야기',
+      key: 'parents-1',
       desc: '부모님을 돌보는 분들이 힘든 점과 도움이 된 정보를 나눕니다.',
       waiting: true, room: '미정', slot: '미정',
       date: '같은 주제에 희망자가 모이면 정합니다',
@@ -150,6 +163,7 @@ window.MOIM_CONFIG = {
     {
       emoji: '🧰',
       title: '같은 업종 이야기',
+      key: 'work-1',
       desc: '가게, 운전, 돌봄처럼 같은 일을 하는 분들이 경험과 요령을 나눕니다.',
       waiting: true, room: '미정', slot: '미정',
       date: '같은 업종에 희망자가 모이면 정합니다',
@@ -168,6 +182,7 @@ window.MOIM_CONFIG = {
     {
       emoji: '🎈',
       title: '재미있게 사는 법',
+      key: 'fun-1',
       desc: '취미, 나들이, 배우는 즐거움처럼 요즘 사는 재미를 나눕니다.',
       waiting: true, room: '미정', slot: '미정',
       date: '같은 주제에 희망자가 모이면 정합니다',
@@ -184,6 +199,7 @@ window.MOIM_CONFIG = {
     {
       emoji: '🌱',
       title: '노후, 지금 무엇을 준비할까',
+      key: 'prepare-1',
       desc: '노후를 미리 준비하려는 40~50대가 일, 건강, 집, 사람 이야기를 나눕니다.',
       ages: ['40대', '50대'],          // 이 주제만 나이가 다릅니다
       born: '1967~1987년생',          // 2027년에 만 40~59세인 분

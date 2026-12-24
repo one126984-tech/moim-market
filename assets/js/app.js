@@ -8,6 +8,25 @@
 
   const CFG = window.MOIM_CONFIG || {};
   const CONTACT = CFG.contact || {};
+  // 저장 기능(수파베이스): 꺼져 있으면 지금처럼 문자로 신청을 받습니다
+  const DBC = CFG.database || {};
+  const DB = DBC.enabled === true && /^https?:\/\//.test(DBC.url || '') && !!DBC.key && !/^sb_secret_/.test(DBC.key);
+  document.querySelectorAll('[data-db]').forEach((el) => { el.hidden = !DB; });
+  document.querySelectorAll('[data-nodb]').forEach((el) => { el.hidden = DB; });
+  document.querySelectorAll('[data-db-since]').forEach((el) => { if (DB && DBC.since) el.textContent = DBC.since; });
+  async function rpc(name, body) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 12000);
+    try {
+      const r = await fetch(DBC.url.replace(/\/+$/, '') + '/rest/v1/rpc/' + name, {
+        method: 'POST', signal: ctl.signal,
+        headers: { apikey: DBC.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {})
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } finally { clearTimeout(timer); }
+  }
+
   // 모임 = 공통 내용 + 장소(rooms) + 시간(slots) + 그 모임에만 적은 내용
   // showCafe 가 false 면 장소가 '미정'인 모임을 노래방 모임으로 안내합니다
   const CAFE = CFG.showCafe === true;
@@ -192,11 +211,11 @@
   function openApply(kind, preset) {
     const k = KINDS[kind] || KINDS.meet;
 
-    if (FORM_URL) {
+    if (FORM_URL && !DB) {
       window.open(FORM_URL, '_blank', 'noopener');
       return;
     }
-    if (!TEL && !KAKAO_URL) {
+    if (!TEL && !KAKAO_URL && !DB) {
       openModal(
         '<h3>' + k.title + '</h3>' +
         '<p class="modal-sub">신청 접수를 준비하고 있습니다.<br>조금만 기다려 주세요.</p>' +
@@ -210,6 +229,7 @@
     let topic = preset || '';
     let seats = null;   // 성별을 고르는 모임
     let years = null;   // 출생연도를 고르는 모임
+    let picked2 = null; // 참가 신청하는 모임
     const picked = EVENTS.find((e) => e.title === topic) || {};
     const note = picked.applyNote;
     const wish = kind === 'suggest' || (kind === 'interest' && picked.waiting);   // 원하는 시간과 장소를 고르는 신청
@@ -219,6 +239,7 @@
       const ev = open.find((e) => e.title === topic) || open[0];
       if (!ev) return openApply('interest', '다음 모임');
       topic = ev.title;
+      picked2 = ev;
       if (ev.ages && ev.ages.length) ages = ev.ages;
       years = bornYears(ev);
       seats = ev.seats && ev;
@@ -266,13 +287,14 @@
           '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : years ? ', 출생연도' : ', 연령대') + (seats ? ', 성별' : '') + (wish ? (CAFE ? ', 원하는 시간과 장소' : ', 원하는 시간') : '') + (job ? ', 하시는 일' : '') + (k.shop ? ', 매장 이름과 주소, 방 크기, 요금, 비는 시간' : ', 편한 시간') + '</li>' +
           '<li>목적: ' + (k.shop ? '제휴 확인과 모임 진행' : '신청 확인과 일정 안내') + (k.rules ? ', 남녀 인원 안내, 참가비 확인과 환불' : '') + '</li>' +
           '<li>보관: ' + k.keep + '</li>' +
+          (DB ? '<li>보관 장소: 수파베이스(Supabase) 서버</li>' : '') +
           '<li>동의하지 않을 수 있으며, 이 경우 신청이 어렵습니다.</li></ul>' +
           '<a href="./privacy.html" target="_blank" rel="noopener">개인정보처리방침 보기</a>' +
         '</div>' +
         '<label class="check-row"><input type="checkbox" name="agree" required><span>[필수] 만 19세 이상이며, 개인정보 수집에 동의합니다.</span></label>' +
         (k.rules ? '<label class="check-row"><input type="checkbox" name="rules" required><span>[필수] <a href="./rules.html" target="_blank" rel="noopener">모임 약속</a>을 지키겠습니다. 하루 전까지 취소하면 전액 환불되고, 당일 취소나 불참은 환불되지 않는 것을 확인했습니다.</span></label>' : '') +
         (k.shop ? '<label class="check-row"><input type="checkbox" name="licensed" required><span>[필수] 노래연습장업 등록을 마친 매장입니다.</span></label>' : '') +
-        '<button type="submit" class="btn-primary btn-block">다음</button>' +
+        '<button type="submit" class="btn-primary btn-block">' + (DB ? '신청 보내기' : '다음') + '</button>' +
       '</form>',
       (root) => {
         root.querySelector('[data-other-age]')?.addEventListener('click', () => openApply('interest', '다른 연령대 모임'));
@@ -289,16 +311,33 @@
               .filter((r) => get(r[1])).map((r) => r[0] + ': ' + get(r[1])),
             '만 19세 이상, 개인정보 수집 동의함' + (k.rules ? ', 모임 약속·환불 안내 동의함' : '') + (k.shop ? ', 노래연습장업 등록 매장임' : '')
           ];
-          openSend(lines.join('\n'));
+          const text = lines.join('\n');
+          if (!DB) return openSend(text);
+          const data = Object.fromEntries([...fd.keys()].map((n) => [n, get(n)]));
+          const btn = e.target.querySelector('[type=submit]');
+          btn.disabled = true;
+          btn.textContent = '보내는 중입니다';
+          rpc('submit_application', { p: { ...data, kind: KINDS[kind] ? kind : 'meet', event_key: picked2 ? picked2.key : '', agree: 'true', rules: k.rules ? 'true' : '' } })
+            .then(() => openDone(k))
+            .catch(() => openSend(text, true));   // 저장하지 못하면 문자 신청으로 안내합니다
         });
       }
     );
   }
 
-  function openSend(text) {
+  function openDone(k) {
+    openModal(
+      '<h3>신청이 접수되었습니다</h3>' +
+      '<p class="modal-sub">' + (k.rules ? '운영자가 확인한 뒤 문자로 연락드립니다. 아직 돈을 보내지 마세요.' : '운영자가 확인한 뒤 연락드립니다.') + '</p>' +
+      (TEL ? '<p class="call-line">바꾸거나 취소하시려면 <a href="tel:' + TEL + '">' + esc(PHONE) + '</a>로 알려 주세요.</p>' : '') +
+      '<button type="button" class="btn-primary btn-block" data-close>확인</button>'
+    );
+  }
+
+  function openSend(text, failed) {
     openModal(
       '<h3>마지막으로 보내 주세요</h3>' +
-      '<p class="modal-sub">아직 접수되지 않았습니다. 아래 내용을 <strong>직접 보내야</strong> 신청이 끝납니다.</p>' +
+      '<p class="modal-sub">' + (failed ? '저장하지 못했습니다. 대신 문자로 받겠습니다. ' : '') + '아직 접수되지 않았습니다. 아래 내용을 <strong>직접 보내야</strong> 신청이 끝납니다.</p>' +
       '<pre class="send-preview"></pre>' +
       '<div class="send-actions">' +
         (TEL ? '<a class="btn-primary btn-block" href="sms:' + TEL + '?&body=' + encodeURIComponent(text) + '">문자로 보내기</a>' : '') +
@@ -365,6 +404,7 @@
     ? '<button type="button" class="btn-primary btn-block" data-apply="interest" data-topic="' + esc(ev.title) + '">열리면 연락받기</button>'
     : '<button type="button" class="btn-primary btn-block" data-apply="meet" data-topic="' + esc(ev.title) + '">참가 신청하기</button>';
 
+  function renderEvents() {
   // 첫 화면: 모집 중인 주제는 크게, 희망자를 받는 주제는 작게 보여 줍니다
   const moreLink = (ev, cls) => '<a class="' + cls + '" href="./meeting.html?no=' + (EVENTS.indexOf(ev) + 1) + '">자세히 보기</a>';
   const $events = document.getElementById('event-grid');
@@ -423,7 +463,7 @@
         (ev.waiting
           ? '<li>‘열리면 연락받기’로 희망한다고 알려 주세요. 돈을 내지 않으며, 신청이 확정된 것도 아닙니다.</li>' +
             '<li>희망하시는 분이 모이면 날짜를 정해 참가하실지 문자로 여쭙니다.</li>'
-          : '<li>신청 문자를 보냅니다. 이때는 돈을 내지 않습니다.</li>') +
+          : '<li>' + (DB ? '신청 창에 적어 보냅니다.' : '신청 문자를 보냅니다.') + ' 이때는 돈을 내지 않습니다.</li>') +
         '<li>날짜가 정해지면 입금 계좌를 문자로 알려드립니다.' + (PHONE ? ' 계좌 문자는 <span class="nowrap">' + esc(PHONE) + '</span>에서만 보냅니다.' : '') + '</li>' +
         '<li>입금이 확인되면 ' + place + ' 이름과 주소를 문자로 보내드립니다.</li>' +
         '<li>당일 ' + (ev.place ? '정해진 ' + place + '에서 만납니다.' : '노래방 건물 앞에서 만나 함께 들어갑니다.') + '</li>' +
@@ -458,6 +498,24 @@
       (EVENTS.length > 1 ? '<h2 class="detail-h">다른 주제도 있습니다</h2>' + EVENTS.map((o, i) => o === ev ? '' :
         '<a class="other-event" href="./meeting.html?no=' + (i + 1) + '"><span aria-hidden="true">' + esc(o.emoji) + '</span>' +
         '<span><strong>' + esc(o.title) + '</strong>' + (o.waiting ? '희망자 접수 중' : esc(o.time)) + '</span></a>').join('') : '');
+  }
+
+  }
+  renderEvents();
+  // 저장 기능을 켜면 운영자가 확인한 신청 인원을 불러와 다시 그립니다
+  if (DB && (document.getElementById('event-grid') || document.getElementById('meeting-detail'))) {
+    EVENTS.forEach((ev) => { ev.seats = { 남자: { 신청: 0, 입금: 0 }, 여자: { 신청: 0, 입금: 0 } }; });
+    renderEvents();
+    rpc('seat_counts').then((rows) => {
+      const d = new Date();
+      rows.forEach((r) => {
+        const ev = EVENTS.find((e) => e.key && e.key === r.event_key);
+        if (!ev || !ev.seats[r.gender]) return;
+        ev.seats[r.gender] = { 신청: r.applied, 입금: r.paid };
+        ev.seatsDate = (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+      });
+      renderEvents();
+    }).catch(() => { /* 불러오지 못하면 인원을 보여 주지 않습니다 */ });
   }
 
   // 제휴 노래방 목록 (partner.html): 동네만 보여 줍니다

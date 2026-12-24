@@ -1,0 +1,201 @@
+-- ════════════════════════════════════════════════════════════════
+-- 모임마켓 저장 기능 설치 (Supabase → SQL Editor 에 전체를 붙여넣고 Run)
+-- 여러 번 실행해도 저장된 신청은 지워지지 않습니다.
+-- ════════════════════════════════════════════════════════════════
+
+-- 한국 날짜
+create or replace function public.kr_today() returns date
+language sql stable set search_path = '' as $$ select (now() at time zone 'Asia/Seoul')::date $$;
+
+-- 1) 관리자 명단: 여기에 있는 계정만 신청 내용을 볼 수 있습니다
+create table if not exists public.admins (
+  user_id uuid primary key references auth.users(id) on delete cascade
+);
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from public.admins where user_id = auth.uid()) $$;
+
+-- 2) 신청
+create table if not exists public.applications (
+  id          uuid primary key default gen_random_uuid(),
+  created_at  timestamptz not null default now(),
+  kind        text not null check (kind in ('meet','interest','suggest','lead','partner')),
+  event_key   text,
+  topic       text,
+  name        text not null,
+  phone       text not null,
+  born        int,
+  age_group   text,
+  gender      text,
+  slot        text,
+  room        text,
+  job         text,
+  free_time   text,
+  shop        jsonb,
+  status      text not null default '접수' check (status in ('접수','확인','입금','완료','취소')),
+  meet_date   date,
+  closed_on   date,
+  memo        text,
+  agreed_at   timestamptz not null default now(),
+  delete_after date
+);
+create index if not exists applications_phone_idx on public.applications (phone, created_at);
+create index if not exists applications_event_idx on public.applications (event_key) where kind = 'meet';
+
+-- 보관 기간: 개인정보처리방침 3번과 같습니다
+create or replace function public.set_delete_after() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.status in ('완료','취소') then
+    new.closed_on := coalesce(new.closed_on, public.kr_today());
+  else
+    new.closed_on := null;
+  end if;
+  new.delete_after := case
+    when new.kind in ('interest','suggest') then (new.created_at at time zone 'Asia/Seoul')::date + interval '6 months'
+    when new.closed_on is not null          then new.closed_on + 30
+    when new.kind = 'partner'               then null                       -- 제휴 중에는 보관
+    when new.meet_date is not null          then new.meet_date + 30
+    else (new.created_at at time zone 'Asia/Seoul')::date + interval '6 months'
+  end;
+  return new;
+end $$;
+drop trigger if exists applications_delete_after on public.applications;
+create trigger applications_delete_after before insert or update on public.applications
+  for each row execute function public.set_delete_after();
+
+-- 3) 입금·환불 기록 (5년 보관, 신청이 지워져도 남습니다)
+create table if not exists public.payments (
+  id             uuid primary key default gen_random_uuid(),
+  application_id uuid references public.applications(id) on delete set null,
+  topic          text,
+  payer          text not null,
+  amount         int  not null check (amount > 0),
+  paid_on        date not null,
+  refund_amount  int check (refund_amount > 0 and refund_amount <= amount),
+  refunded_on    date
+);
+create index if not exists payments_application_idx on public.payments (application_id);
+
+create or replace function public.sync_payment() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' then
+    update public.applications set status = '입금' where id = new.application_id;
+  elsif new.refunded_on is not null and old.refunded_on is null then
+    update public.applications set status = '취소' where id = new.application_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists payments_sync on public.payments;
+create trigger payments_sync after insert or update on public.payments
+  for each row execute function public.sync_payment();
+
+-- 4) 새 신청 알림 주소 (관리자 화면에서 적습니다)
+create table if not exists public.settings (
+  id int primary key default 1 check (id = 1),
+  alert_topic text check (alert_topic is null or alert_topic ~ '^[A-Za-z0-9_-]{12,64}$')
+);
+insert into public.settings (id) values (1) on conflict do nothing;
+
+-- 5) 권한: 방문자는 표를 직접 읽거나 쓸 수 없고, 관리자만 볼 수 있습니다
+alter table public.admins       enable row level security;
+alter table public.applications enable row level security;
+alter table public.payments     enable row level security;
+alter table public.settings     enable row level security;
+revoke all on public.admins, public.applications, public.payments, public.settings from public, anon, authenticated;
+grant select, update, delete         on public.applications to authenticated;
+grant select, insert, update, delete on public.payments     to authenticated;
+grant select, update                 on public.settings     to authenticated;
+
+drop policy if exists admin_only on public.applications;
+create policy admin_only on public.applications for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists admin_only on public.payments;
+create policy admin_only on public.payments for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists admin_only on public.settings;
+create policy admin_only on public.settings for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+
+-- 6) 신청 넣기: 방문자가 쓸 수 있는 유일한 쓰기 통로입니다
+create or replace function public.submit_application(p jsonb) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  k  text := p->>'kind';
+  nm text := btrim(coalesce(p->>'name', ''));
+  ph text := regexp_replace(coalesce(p->>'phone', ''), '\D', '', 'g');
+  bn int  := nullif(substring(coalesce(p->>'born', '') from '^\d{4}'), '')::int;
+  yr int  := extract(year from public.kr_today());
+  tp text;
+begin
+  if k is null or k not in ('meet','interest','suggest','lead','partner') then raise exception 'invalid'; end if;
+  if length(p::text) > 3000 then raise exception 'invalid'; end if;
+  if (p->>'agree') is distinct from 'true' then raise exception 'invalid'; end if;
+  if nm = '' or length(nm) > 20 or ph !~ '^0\d{8,10}$' then raise exception 'invalid'; end if;
+  if bn is not null and (bn < 1920 or bn > yr - 19) then raise exception 'invalid'; end if;
+  if k = 'meet' and (bn is null or coalesce(p->>'gender','') not in ('남자','여자')
+      or coalesce(p->>'event_key','') = '' or (p->>'rules') is distinct from 'true') then raise exception 'invalid'; end if;
+  if k = 'partner' and (btrim(coalesce(p->>'shop','')) = '' or btrim(coalesce(p->>'area','')) = '') then raise exception 'invalid'; end if;
+
+  -- 장난 신청 막기: 넘으면 화면이 문자 신청으로 안내합니다
+  if (select count(*) from public.applications where phone = ph and created_at > now() - interval '1 day') >= 5
+    or (select count(*) from public.applications where created_at > now() - interval '1 day') >= 200
+  then raise exception 'limit'; end if;
+
+  insert into public.applications
+    (kind, event_key, topic, name, phone, born, age_group, gender, slot, room, job, free_time, shop)
+  values (k,
+    case when k = 'meet' then left(p->>'event_key', 40) end,
+    left(p->>'topic', 80), nm, ph, bn, left(p->>'age', 20),
+    case when k = 'meet' then p->>'gender' end,
+    left(p->>'slot', 20), case when k <> 'partner' then left(p->>'room', 20) end,
+    left(p->>'job', 40), left(p->>'when', 60),
+    case when k = 'partner' then jsonb_build_object(
+      '매장', left(p->>'shop', 60), '주소', left(p->>'area', 80), '방 크기', left(p->>'room', 60),
+      '방 요금', left(p->>'fee', 60), '유리창', left(p->>'window', 10)) end);
+
+  -- 휴대전화 알림: 이름과 번호는 보내지 않습니다. 알림이 실패해도 신청은 저장됩니다
+  begin
+    select alert_topic into tp from public.settings where id = 1;
+    if tp is not null then
+      perform net.http_post(url := 'https://ntfy.sh/',
+        body := jsonb_build_object('topic', tp, 'title', '모임마켓', 'message', '새 신청이 들어왔습니다. 관리자 화면을 확인하세요.'));
+    end if;
+  exception when others then null;
+  end;
+  return 'ok';
+end $$;
+
+-- 7) 모집 인원: 운영자가 '확인'한 신청만 세고, 3명부터 숫자만 내보냅니다
+create or replace function public.seat_counts()
+returns table (event_key text, gender text, applied int, paid int)
+language sql stable security definer set search_path = '' as $$
+  select a.event_key, a.gender, count(*)::int, (count(*) filter (where a.status = '입금'))::int
+  from public.applications a
+  where a.kind = 'meet' and a.status in ('확인','입금')
+    and a.event_key in (select b.event_key from public.applications b
+      where b.kind = 'meet' and b.status in ('확인','입금') group by b.event_key having count(*) >= 3)
+  group by a.event_key, a.gender
+$$;
+
+-- 8) 보관 기간이 지난 정보 삭제 (관리자 화면을 열 때마다 실행됩니다)
+create or replace function public.purge_expired() returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  delete from public.applications where delete_after < public.kr_today();
+  get diagnostics n = row_count;
+  delete from public.payments where greatest(paid_on, refunded_on) < public.kr_today() - interval '5 years';
+  return n;
+end $$;
+
+revoke all on function public.is_admin(), public.submit_application(jsonb), public.seat_counts(),
+  public.purge_expired(), public.kr_today(), public.set_delete_after(), public.sync_payment() from public, anon, authenticated;
+grant execute on function public.submit_application(jsonb), public.seat_counts() to anon, authenticated;
+grant execute on function public.is_admin(), public.purge_expired(), public.kr_today() to authenticated;
+
+-- 9) 알림 보내기 기능 (설치되지 않아도 신청 저장은 됩니다)
+do $$ begin create extension if not exists pg_net; exception when others then raise notice 'pg_net 없음: 알림만 쓰지 못합니다'; end $$;
