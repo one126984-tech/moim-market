@@ -1380,8 +1380,8 @@ h3:focus, .life-result:focus { outline: none; }
 
 /* 맨 위 안내줄: 휴대전화에 추가하기 */
 .notice-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; font-size: 1rem; }
-.notice-bar button { min-height: 44px; padding: 8px 20px; border: none; border-radius: 999px; background: var(--c-pine-mist); color: var(--c-pine); font: inherit; font-weight: 700; cursor: pointer; }
-.notice-bar button:hover { background: white; }
+.notice-bar button { min-height: 44px; padding: 8px 20px; border: none; border-radius: 999px; background: #FFD02E; color: var(--c-soil); font: inherit; font-weight: 700; cursor: pointer; }
+.notice-bar button:hover { background: #FFDC5E; }
 .call-line a { font-size: 1.15rem; }
 #install { background: var(--c-cream); }
 .ask-line { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--c-line); text-align: center; }
