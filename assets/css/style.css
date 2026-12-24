@@ -1371,10 +1371,16 @@ h3:focus, .life-result:focus { outline: none; }
 .fee-box p { margin: 0; word-break: keep-all; }
 #seat { background: var(--c-cream); }
 .seat-lead { margin: 0; max-width: 760px; font-size: 1.1rem; word-break: keep-all; }
-#install { background: white; padding: 56px 0; }
 .life-banner > button { flex-shrink: 0; }
 .multi { border: none; padding: 0; min-width: 0; }
 .multi legend { padding: 0; margin-bottom: 8px; font-size: 1rem; font-weight: 600; }
 .multi label.life-opt { display: flex; font-size: 1rem; margin-bottom: 8px; color: var(--c-soil); }
 .multi label.life-opt input { margin: 0; }
 @media (min-width: 1000px) { .how-list { grid-template-columns: repeat(5, 1fr); } }
+
+/* 맨 위 안내줄: 휴대전화에 추가하기 */
+.notice-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; font-size: 1rem; }
+.notice-bar button { min-height: 44px; padding: 8px 20px; border: none; border-radius: 999px; background: var(--c-soil); color: var(--c-honey-soft); font: inherit; font-weight: 700; cursor: pointer; }
+.notice-bar button:hover { background: #2A1D13; }
+.call-line a { font-size: 1.15rem; }
+#install { background: var(--c-cream); }
