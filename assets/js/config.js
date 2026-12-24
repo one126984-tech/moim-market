@@ -17,8 +17,8 @@ window.MOIM_CONFIG = {
         key 에는 'sb_publishable_' 로 시작하는 공개용 키만 넣으세요. 'sb_secret_' 키는 절대 넣지 마세요 */
   database: {
     enabled: false,
-    url: '',        // 예: 'https://abcdefgh.supabase.co'
-    key: '',        // 예: 'sb_publishable_...'
+    url: 'https://wvvaycrvlirrtemfthls.supabase.co',
+    key: 'sb_publishable_tZM3ae0_YYzpnAUK8X4fYg_xiwaF8jU',   // 공개용 키
     since: ''       // 켠 날짜. 개인정보처리방침의 적용 날짜가 됩니다. 예: '2027년 1월 20일'
   },
 

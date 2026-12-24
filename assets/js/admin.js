@@ -132,17 +132,43 @@
       '<div class="adm-tabs">' + Object.entries(KINDS).map(([k, v]) =>
         '<button type="button" data-tab="' + k + '" aria-pressed="' + (k === tab) + '">' + v.label + (fresh(k) ? ' (새 ' + fresh(k) + ')' : '') + '</button>').join('') +
         '<button type="button" data-tab="money" aria-pressed="' + (tab === 'money') + '">입금 장부</button>' +
+        '<button type="button" data-tab="stat" aria-pressed="' + (tab === 'stat') + '">통계</button>' +
         '<button type="button" data-tab="set" aria-pressed="' + (tab === 'set') + '">알림</button></div>' +
       Object.entries(events).map(([k, e]) => '<div class="adm-card"><strong>' + esc(e.topic) + '</strong> <span class="adm-sub">' + esc(k) + '</span>' +
         '<p>확인한 신청 ' + (e.남자 + e.여자) + '명 (남자 ' + e.남자 + ', 여자 ' + e.여자 + '), 입금 ' + e.입금 + '명</p>' +
         (Object.keys(e.times).length ? '<p>고른 시간: ' + Object.entries(e.times).sort((x, y) => y[1] - x[1]).map((t) => esc(t[0]) + ' ' + t[1] + '명').join(', ') + '</p>' : '') + '</div>').join('') +
-      (tab === 'meet' ? '<p class="adm-sub">전화로 확인한 뒤 ‘확인함’으로 바꾸면 사이트의 모집 인원에 들어갑니다. 사이트에는 3명부터 나옵니다.</p>' : '') +
-      (tab === 'set' ? settingsForm() : tab === 'money' ? moneyList() : list.length ? list.map(card).join('') : '<p class="adm-card">아직 신청이 없습니다.</p>');
+      (tab === 'meet' ? '<p class="adm-sub">신청하신 분께 확인한 뒤 ‘확인함’으로 바꾸면 사이트의 모집 인원에 들어갑니다. 사이트에는 3명부터 나옵니다.</p>' : '') +
+      (tab === 'set' ? settingsForm() : tab === 'stat' ? statList() : tab === 'money' ? moneyList() : list.length ? list.map(card).join('') : '<p class="adm-card">아직 신청이 없습니다.</p>');
     if (tab === 'set') api('/rest/v1/settings?select=alert_topic').then((s) => {
       const el = $app.querySelector('[name=alert]');
       if (el && s[0]) el.value = s[0].alert_topic || '';
     }).catch(() => say('알림 설정을 불러오지 못했습니다.'));
   }
+
+  // 통계: 취소하지 않은 참가 신청과 관심 등록·주제 제안을 셉니다
+  const statList = () => {
+    const all = rows.filter((r) => ['meet', 'interest', 'suggest'].includes(r.kind) && r.status !== '취소');
+    const day = (r) => new Date(r.created_at).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+    const box = (title, list, pick, byName) => {
+      const n = {};
+      list.forEach((r) => [].concat(pick(r)).filter(Boolean).forEach((v) => { n[v] = (n[v] || 0) + 1; }));
+      const rs = Object.entries(n).sort((x, y) => (byName ? (x[0] < y[0] ? 1 : -1) : y[1] - x[1])).slice(0, 30);
+      const max = Math.max(1, ...rs.map((r) => r[1]));
+      return '<div class="adm-card"><h2>' + title + '</h2>' + (rs.length ? rs.map((r) =>
+        '<div class="adm-stat"><span>' + esc(r[0]) + '</span><i><b style="width:' + Math.round(r[1] / max * 100) + '%"></b></i><strong>' + r[1] + '명</strong></div>').join('')
+        : '<p class="adm-sub">아직 없습니다.</p>') + '</div>';
+    };
+    const many = (k) => (r) => (r[k] || '').split(', ');
+    const meet = all.filter((r) => r.kind === 'meet');
+    return '<p class="adm-sub">취소한 분을 뺀 신청 ' + all.length + '명 (참가 신청 ' + meet.length + ', 관심 등록·주제 제안 ' + (all.length - meet.length) + '). 보관 기간이 지나 지워진 신청은 세지 않습니다.</p>' +
+      box('시간별 (여러 개 고름)', all, many('slot')) +
+      box('지역별', all, (r) => r.region) +
+      box('피하고 싶은 장소', all, many('avoid')) +
+      box('성별 (참가 신청)', meet, (r) => r.gender) +
+      box('출생연도별', all, (r) => (r.born ? Math.floor(r.born / 5) * 5 + '~' + (Math.floor(r.born / 5) * 5 + 4) + '년생' : r.age_group)) +
+      box('주제별', all, (r) => r.topic) +
+      box('날짜별 신청', all, day, true);
+  };
 
   const moneyList = () => {
     const sum = (k) => pays.reduce((n, p) => n + (p[k] || 0), 0);
