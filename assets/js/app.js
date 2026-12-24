@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════════
  * 모임마켓 — 화면 동작
- * 글자 크기 / 모바일 메뉴 / 모임 일정·상세 / 신청 창 / 생활 궁합 / 운영자 정보
+ * 글자 크기 / 모바일 메뉴 / 모임 일정·상세 / 신청 창 / 생활 습관 / 운영자 정보
  * 연락처와 일정은 config.js 에서 고칩니다.
  * ════════════════════════════════════════════════════════════════ */
 (function () {
@@ -9,8 +9,12 @@
   const CFG = window.MOIM_CONFIG || {};
   const CONTACT = CFG.contact || {};
   // 모임 = 공통 내용 + 장소(rooms) + 시간(slots) + 그 모임에만 적은 내용
+  // showCafe 가 false 면 장소가 '미정'인 모임을 노래방 모임으로 안내합니다
+  const CAFE = CFG.showCafe === true;
+  document.querySelectorAll('[data-cafe]').forEach((el) => { el.hidden = !CAFE; });
+  document.querySelectorAll('[data-nocafe]').forEach((el) => { el.hidden = CAFE; });
   const EVENTS = (CFG.events || []).map((ev) => {
-    const room = (CFG.rooms || {})[ev.room] || {};
+    const room = (CFG.rooms || {})[!CAFE && ev.room === '미정' ? '노래방' : ev.room] || {};
     const slot = (CFG.slots || {})[ev.slot] || {};
     return {
       ...CFG.common, ...room, ...slot, ...ev,
@@ -241,8 +245,8 @@
                 '<select class="field" id="f-window" name="window" required><option value="">선택해 주세요</option><option>있음</option><option>없음</option></select></div>'
             : field('topic', kind === 'lead' ? '이끌고 싶은 모임' : kind === 'suggest' ? '나누고 싶은 이야기' : '하고 싶은 모임', kind === 'suggest' ? '예: 텃밭 가꾸기, 손주 돌보기' : '예: 윷놀이', true, 'maxlength="60" value="' + esc(topic) + '"')) +
         (job ? field('job', '하시는 일', '예: 식당, 화물 운전', true, 'maxlength="40"') : '') +
-        (wish ? (picked.slot && picked.slot !== '미정' ? '' : pick('slot', '원하는 시간', ['낮', '저녁', '둘 다 좋아요'])) + pick('room', '원하는 장소', ['노래방', '카페', '둘 다 좋아요']) +
-          '<p class="field-help">카페 모임은 노래방 모임에 한 번 이상 오신 분만 참가하실 수 있습니다.</p>' : '') +
+        (wish ? (picked.slot && picked.slot !== '미정' ? '' : pick('slot', '원하는 시간', ['낮', '저녁', '둘 다 좋아요'])) + (CAFE ? pick('room', '원하는 장소', ['노래방', '카페', '둘 다 좋아요']) +
+          '<p class="field-help">카페 모임은 노래방 모임에 한 번 이상 오신 분만 참가하실 수 있습니다.</p>' : '') : '') +
         field('name', '이름 또는 별명', '', true, 'maxlength="20" autocomplete="name"') +
         field('phone', '연락받을 전화번호', '010-0000-0000', true, 'type="tel" maxlength="14" autocomplete="tel"') +
         (k.noAge ? '' :
@@ -259,7 +263,7 @@
         field('when', k.shop ? '방이 비는 요일과 시간' : '편한 요일과 시간', '예: 평일 오후 2시 이후', false) +
         '<div class="consent-box">' +
           '<strong>개인정보 수집 안내</strong>' +
-          '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : years ? ', 출생연도' : ', 연령대') + (seats ? ', 성별' : '') + (wish ? ', 원하는 시간과 장소' : '') + (job ? ', 하시는 일' : '') + (k.shop ? ', 매장 이름과 주소, 방 크기, 요금, 비는 시간' : ', 편한 시간') + '</li>' +
+          '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : years ? ', 출생연도' : ', 연령대') + (seats ? ', 성별' : '') + (wish ? (CAFE ? ', 원하는 시간과 장소' : ', 원하는 시간') : '') + (job ? ', 하시는 일' : '') + (k.shop ? ', 매장 이름과 주소, 방 크기, 요금, 비는 시간' : ', 편한 시간') + '</li>' +
           '<li>목적: ' + (k.shop ? '제휴 확인과 모임 진행' : '신청 확인과 일정 안내') + (k.rules ? ', 남녀 인원 안내, 참가비 확인과 환불' : '') + '</li>' +
           '<li>보관: ' + k.keep + '</li>' +
           '<li>동의하지 않을 수 있으며, 이 경우 신청이 어렵습니다.</li></ul>' +
@@ -329,7 +333,7 @@
     (ev.closed || isFull(ev) ? '마감' : ev.waiting ? '희망자 접수 중' : '모집 중') + '</span>';
   const tagList = (ev) => '<p class="tag-list">' + badge(ev) + ev.tags.map((t) => '<span class="tag">' + esc(t) + '</span>').join('') + '</p>';
 
-  // 모집 현황 막대: 신청이 적을 때는 숫자를 숨기고, 최소 인원이 입금해야 '확정'으로 나옵니다
+  // 모집 현황 막대: 신청이 적을 때는 막대와 숫자를 숨기고, 최소 인원이 입금해야 '확정'으로 나옵니다
   function seatBar(ev) {
     if (ev.waiting || ev.closed || !ev.seats) return '';
     const cap = seatCap(ev);
@@ -348,10 +352,10 @@
     const cells = Array.from({ length: cap }, (_, n) => '<i class="' + (filled[n] || '') + '"></i>').join('');
     return '<div class="seat-box' + (sure ? ' is-sure' : '') + '">' +
       '<p class="seat-msg">' + msg + '</p>' +
-      '<div class="seat-bar" aria-hidden="true">' + cells + '</div>' +
+      (show ? '<div class="seat-bar" aria-hidden="true">' + cells + '</div>' +
       '<p class="seat-legend">' + seatList(ev).map(([g, s], i) =>
-        '<span><i class="' + tone(i) + '" aria-hidden="true"></i>' + g + (show ? ' <strong>' + s.신청 + '명</strong>' : '') + '</span>').join('') +
-        (show && left > 0 ? '<span><i aria-hidden="true"></i>빈자리 ' + left + '명</span>' : '') + '</p>' +
+        '<span><i class="' + tone(i) + '" aria-hidden="true"></i>' + g + ' <strong>' + s.신청 + '명</strong></span>').join('') +
+        (left > 0 ? '<span><i aria-hidden="true"></i>빈자리 ' + left + '명</span>' : '') + '</p>' : '') +
       '<p class="seat-note">' + ev.minPeople + '명 이상 모이면 열리고, ' + cap + '명까지 받습니다. 한쪽 성별은 ' + genderMax(ev) + '명까지입니다.' +
         (show && ev.seatsDate ? ' (' + esc(ev.seatsDate) + ' 기준)' : '') + '</p></div>';
   }
@@ -531,18 +535,18 @@
     openModal(
       '<h3>휴대전화에 추가하기</h3><p class="modal-sub">바탕화면에 모임마켓 아이콘이 생겨 앱처럼 바로 열 수 있습니다. ' + s.sub + '</p>' +
       '<ol class="install-steps">' + s.steps.map((t) => '<li>' + t + '</li>').join('') + '</ol>' +
-      (s.kakao ? '<a class="btn-primary btn-block" href="kakaotalk://web/openExternal?url=' + encodeURIComponent('https://moimmarket.com/') + '">다른 인터넷 앱으로 열기</a>' : '') +
+      (s.kakao ? '<a class="btn-primary btn-block" href="kakaotalk://web/openExternal?url=' + encodeURIComponent('https://www.moimmarket.com/') + '">다른 인터넷 앱으로 열기</a>' : '') +
       (s.copy ? '<button type="button" class="btn-secondary btn-block event-more" data-copy-url>주소 복사하기</button>' : '') +
       '<p class="send-note">어려우시면 ' + (PHONE ? '<a href="tel:' + TEL + '">' + esc(PHONE) + '</a>로 전화 주세요.' : '운영자에게 물어보세요.') + '</p>',
       (root) => root.querySelector('[data-copy-url]')?.addEventListener('click', async () => {
-        toast(await copyText('https://moimmarket.com') ? '주소를 복사했습니다.' : 'moimmarket.com 을 직접 적어 주세요.');
+        toast(await copyText('https://www.moimmarket.com') ? '주소를 복사했습니다.' : 'moimmarket.com 을 직접 적어 주세요.');
       })
     );
   }
   $install.forEach((b) => b.addEventListener('click', () => { setMenu(false); install(); }));
 
   // ──────────────────────────────────────────────
-  // 8) 생활 궁합 (lifestyle.html): 답은 저장·전송하지 않음
+  // 8) 생활 습관 (lifestyle.html): 답은 저장·전송하지 않음
   // ──────────────────────────────────────────────
   const $life = document.getElementById('life-form');
   if ($life) {

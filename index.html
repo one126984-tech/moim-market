@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="같은 관심사로 이야기와 정보를 나누는 50~60대 동네 모임. 김포의 노래방과 카페에서 90분 동안 만납니다.">
+<meta name="description" content="같은 관심사로 이야기와 정보를 나누는 50~60대 동네 모임. 김포의 노래방에서 90분 동안 만납니다.">
 <title>모임마켓 | 말이 통하면, 친구입니다</title>
-<link rel="canonical" href="https://moimmarket.com/">
+<link rel="canonical" href="https://www.moimmarket.com/">
 
 <!-- 카카오톡·문자 공유 미리보기 -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="모임마켓">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="모임마켓 | 말이 통하면, 친구입니다">
-<meta property="og:description" content="같은 관심사로 이야기와 정보를 나누는 50~60대 동네 모임. 김포의 노래방과 카페에서 90분 동안 만납니다.">
-<meta property="og:url" content="https://moimmarket.com/">
-<meta property="og:image" content="https://moimmarket.com/assets/images/og-moimmarket.png?v=2">
+<meta property="og:description" content="같은 관심사로 이야기와 정보를 나누는 50~60대 동네 모임. 김포의 노래방에서 90분 동안 만납니다.">
+<meta property="og:url" content="https://www.moimmarket.com/">
+<meta property="og:image" content="https://www.moimmarket.com/assets/images/og-moimmarket.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -47,7 +47,7 @@
       <a href="#how">진행 방법</a>
       <a href="./rules.html">모임 약속</a>
       <a href="#categories">놀이마켓</a>
-      <a href="./lifestyle.html">생활 궁합</a>
+      <a href="./lifestyle.html">생활 습관</a>
       <a href="./partner.html">노래방 사장님</a>
       <a href="#faq">도움말</a>
     </nav>
@@ -84,7 +84,7 @@
       <a href="#how">진행 방법</a>
       <a href="./rules.html">모임 약속</a>
       <a href="#categories">놀이마켓</a>
-      <a href="./lifestyle.html">생활 궁합</a>
+      <a href="./lifestyle.html">생활 습관</a>
       <a href="./partner.html">노래방 사장님</a>
       <a href="#faq">도움말</a>
   </nav>
@@ -103,7 +103,7 @@
       </h1>
       <p class="hero-sub">
         같은 관심사를 가진 50~60대가 모여 이야기와 정보를 나눕니다.
-        동네 노래방과 카페에서 90분 동안 만납니다.
+        동네 노래방<span data-cafe hidden>과 카페</span>에서 90분 동안 만납니다.
       </p>
       <div class="hero-ctas">
         <a href="#meet" class="btn-primary">모임 주제 보기</a>
@@ -237,7 +237,7 @@
     <p class="section-sub">주제가 마음에 드시면 신청해 주세요. 남녀 구분 없이 모입니다.</p>
     <div class="event-grid" id="event-grid"></div>
     <h2 class="sub-title">다음에 열 주제</h2>
-    <p class="section-sub">원하는 주제를 알려 주세요. 같은 주제에 노래방은 6명, 카페는 4명이 모이면 엽니다.</p>
+    <p class="section-sub">원하는 주제를 알려 주세요. <span data-nocafe>같은 주제에 6명이 모이면 엽니다.</span><span data-cafe hidden>같은 주제에 노래방은 6명, 카페는 4명이 모이면 엽니다.</span></p>
     <div class="topic-grid" id="topic-grid"></div>
   </div>
 </section>
@@ -271,8 +271,9 @@
 <!-- 장소와 시간 -->
 <section id="place" class="section">
   <div class="container">
-    <h2 class="section-title">노래방과 카페에서 모입니다</h2>
-    <p class="section-sub">처음에는 노래방에서 만나고, 한 번 오신 뒤에는 카페 모임도 고르실 수 있습니다.</p>
+    <h2 class="section-title"><span data-nocafe>노래방에서 모입니다</span><span data-cafe hidden>노래방과 카페에서 모입니다</span></h2>
+    <p class="section-sub" data-nocafe>우리만 쓰는 방에서 90분 동안 이야기합니다.</p>
+    <p class="section-sub" data-cafe hidden>처음에는 노래방에서 만나고, 한 번 오신 뒤에는 카페 모임도 고르실 수 있습니다.</p>
     <div class="place-grid">
       <article class="place-card">
         <h3>🎤 노래방</h3>
@@ -283,7 +284,7 @@
           <div><dt>진행</dt><dd>노래방 사장님과 반장</dd></div>
         </dl>
       </article>
-      <article class="place-card">
+      <article class="place-card" data-cafe hidden>
         <h3>☕️ 카페</h3>
         <dl class="event-facts">
           <div><dt>좋은 점</dt><dd>적은 인원이 더 천천히 이야기합니다</dd></div>
@@ -320,7 +321,7 @@
       <article class="feature-card reveal">
         <div class="feature-icon" aria-hidden="true">🏠</div>
         <h3>영업 중인 매장</h3>
-        <p>사장님이 계신 노래방이나 직원이 있는 카페에서 모입니다. 개인 집에서는 모이지 않습니다.</p>
+        <p>사장님이 계신 노래방<span data-cafe hidden>이나 직원이 있는 카페</span>에서 모입니다. 개인 집에서는 모이지 않습니다.</p>
       </article>
       <article class="feature-card reveal">
         <div class="feature-icon" aria-hidden="true">📵</div>
@@ -431,14 +432,14 @@
   </div>
 </section>
 
-<!-- 생활 궁합 안내 -->
+<!-- 생활 습관 안내 -->
 <section id="life-intro" class="section">
   <div class="container life-banner">
     <div>
       <h2 class="section-title">나는 어떤 생활이 편할까?</h2>
       <p>잠, 식사, 청소, 생활비처럼 함께 지낼 때 부딪히기 쉬운 아홉 가지를 짚어 봅니다. 답은 저장하지 않습니다.</p>
     </div>
-    <a href="./lifestyle.html" class="btn-secondary">생활 궁합 알아보기</a>
+    <a href="./lifestyle.html" class="btn-secondary">나의 생활 습관 알아보기</a>
   </div>
 </section>
 
@@ -507,7 +508,7 @@
       </details>
       <details class="faq-item">
         <summary>참가비는 얼마인가요?</summary>
-        <p>노래방 모임은 3만 원이며 방값과 음료수가 들어 있습니다. 카페 모임은 4만 원이며 커피나 차 한 잔(5천 원까지)이 들어 있습니다. 남녀 모두 같습니다. 술은 제공하지 않습니다.</p>
+        <p>노래방 모임은 3만 원이며 방값과 음료수가 들어 있습니다.<span data-cafe hidden> 카페 모임은 4만 원이며 커피나 차 한 잔(5천 원까지)이 들어 있습니다.</span> 남녀 모두 같습니다. 술은 제공하지 않습니다.</p>
       </details>
       <details class="faq-item">
         <summary>참가비는 언제 내나요?</summary>
@@ -519,19 +520,19 @@
       </details>
       <details class="faq-item">
         <summary>사람이 모이지 않으면 어떻게 되나요?</summary>
-        <p>노래방은 6명, 카페는 4명 이상 모여야 엽니다. 모이지 않으면 문자로 알려드리고, 내신 참가비는 3영업일 안에 전액 돌려드립니다.</p>
+        <p><span data-nocafe>6명 이상 모여야 엽니다.</span><span data-cafe hidden>노래방은 6명, 카페는 4명 이상 모여야 엽니다.</span> 모이지 않으면 문자로 알려드리고, 내신 참가비는 3영업일 안에 전액 돌려드립니다.</p>
       </details>
       <details class="faq-item">
         <summary>못 가게 되면 어떻게 하나요?</summary>
         <p>모임 하루 전까지 알려 주시면 참가비를 전액 돌려드립니다. 당일에 취소하시거나 오지 않으시면 돌려드리지 않습니다.</p>
       </details>
-      <details class="faq-item">
+      <details class="faq-item" data-cafe hidden>
         <summary>카페 모임은 무엇이 다른가요?</summary>
         <p>노래방 모임에 한 번 이상 오신 분들이 4~5명씩 만납니다. 운영자는 참석하지 않고 반장이 진행합니다. 적은 인원이라 한 주제를 더 깊이 이야기할 수 있습니다.</p>
       </details>
       <details class="faq-item">
         <summary>남녀 비율을 맞추나요?</summary>
-        <p>아니요. 주제가 맞는 분이면 남녀 구분 없이 모입니다. 3명 이상 신청하면 지금 남녀가 몇 명인지 보여 드립니다. 한쪽으로 몰리지 않도록 한쪽 성별은 노래방 7명, 카페 4명까지만 받습니다. 한쪽이 한 분뿐이면 입금하시기 전에 알려드립니다.</p>
+        <p>아니요. 주제가 맞는 분이면 남녀 구분 없이 모입니다. 3명 이상 신청하면 지금 남녀가 몇 명인지 보여 드립니다. 한쪽으로 몰리지 않도록 한쪽 성별은 <span data-nocafe>7명</span><span data-cafe hidden>노래방 7명, 카페 4명</span>까지만 받습니다. 한쪽이 한 분뿐이면 입금하시기 전에 알려드립니다.</p>
       </details>
       <details class="faq-item">
         <summary>제 이름이나 연락처가 알려지나요?</summary>
@@ -582,7 +583,7 @@
         <ul>
           <li><a href="./meeting.html">첫 모임 안내</a></li>
           <li><a href="#how">진행 방법</a></li>
-          <li><a href="./lifestyle.html">생활 궁합</a></li>
+          <li><a href="./lifestyle.html">생활 습관</a></li>
         </ul>
       </div>
       <div class="footer-col">

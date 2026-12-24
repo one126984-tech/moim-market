@@ -1359,3 +1359,6 @@ h3:focus, .life-result:focus { outline: none; }
   .event-card:only-child .event-thumb { width: 32%; height: auto; flex-shrink: 0; }
   .event-card:only-child .event-body { flex: 1; padding: 32px; }
 }
+
+/* 카페 모임을 숨긴 동안에는 노래방 안내 카드 하나를 넓게 보여 줍니다 */
+.place-grid:has(> [data-cafe][hidden]) { grid-template-columns: 1fr; }
