@@ -209,6 +209,35 @@
   const pickMany = (name, label, options) => '<fieldset class="field-group multi"><legend>' + label + '</legend>' +
     options.map((t) => '<label class="life-opt"><input type="checkbox" name="' + name + '" value="' + esc(t) + '"><span>' + esc(t) + '</span></label>').join('') + '</fieldset>';
   const FAR = '다른 지역';
+  // 피하고 싶은 장소: 있는지 먼저 묻고, '예'를 고른 분께만 목록을 보여 줍니다
+  const avoidBlock = () => '<fieldset class="field-group multi yes-no"><legend>피하고 싶은 장소가 있으세요?</legend>' +
+    '<label class="life-opt"><input type="radio" name="hasAvoid" value="아니요" checked><span>아니요</span></label>' +
+    '<label class="life-opt"><input type="radio" name="hasAvoid" value="예"><span>예, 있어요</span></label></fieldset>' +
+    '<div class="avoid-pick" data-avoid hidden><p class="avoid-title">🚫 피하고 싶은 장소</p>' +
+    '<p class="avoid-sub">가기 <strong>싫은</strong> 곳을 골라 주세요. 고르신 곳은 후보에서 뺍니다.</p>' +
+    pickMany('avoid', '', AVOID).replace('<legend></legend>', '<legend class="sr-only">피하고 싶은 장소</legend>') + '</div>';
+  function bindAvoid(root) {
+    const $avoid = root.querySelector('[data-avoid]');
+    root.querySelectorAll('[name=hasAvoid]').forEach((r) => r.addEventListener('change', () => {
+      if (!r.checked) return;
+      $avoid.hidden = r.value !== '예';
+      if ($avoid.hidden) $avoid.querySelectorAll('input').forEach((i) => { i.checked = false; });
+    }));
+  }
+  // 시간과 장소를 빠뜨리지 않았는지 봅니다. 문제가 없으면 true
+  function checkPicks(root, get, askTime) {
+    if (askTime && !get('slot') && !get('when')) {
+      root.querySelector('[name=slot]').focus();
+      toast('나올 수 있는 시간을 하나 이상 골라 주세요.');
+      return false;
+    }
+    if (get('hasAvoid') === '예' && !get('avoid')) {
+      root.querySelector('[name=avoid]').focus();
+      toast('피하고 싶은 장소를 고르시거나 ‘아니요’를 눌러 주세요.');
+      return false;
+    }
+    return true;
+  }
 
   function openApply(kind, preset, region) {
     const k = KINDS[kind] || KINDS.meet;
@@ -267,15 +296,11 @@
           '<div data-far hidden>' + field('far', '어느 지역인가요?', '예: 인천 서구, 부산 해운대구', true, 'maxlength="30" disabled') + '</div>' : '') +
         (askTime ? pickMany('slot', '나올 수 있는 시간 (여러 개 고를 수 있습니다)', TIMES) +
           '<p class="field-help">가장 많이 고르신 시간부터 엽니다. 모임은 90분입니다.</p>' : '') +
-        (askPlace ? '<fieldset class="field-group multi yes-no"><legend>피하고 싶은 장소가 있으세요?</legend>' +
-            '<label class="life-opt"><input type="radio" name="hasAvoid" value="아니요" checked><span>아니요</span></label>' +
-            '<label class="life-opt"><input type="radio" name="hasAvoid" value="예"><span>예, 있어요</span></label></fieldset>' +
-          '<div class="avoid-pick" data-avoid hidden><p class="avoid-title">🚫 피하고 싶은 장소</p>' +
-            '<p class="avoid-sub">가기 <strong>싫은</strong> 곳을 골라 주세요. 고르신 곳은 후보에서 뺍니다.</p>' +
-            pickMany('avoid', '', AVOID).replace('<legend></legend>', '<legend class="sr-only">피하고 싶은 장소</legend>') + '</div>' +
-          '<p class="field-help">장소는 인원이 모인 뒤 함께 정합니다.</p>' : '') +
+        (askPlace ? avoidBlock() + '<p class="field-help">장소는 인원이 모인 뒤 함께 정합니다.</p>' : '') +
         field('name', '이름 또는 별명', '', true, 'maxlength="20" autocomplete="name"') +
         field('phone', '연락받을 전화번호', '010-0000-0000', true, 'type="tel" maxlength="14" autocomplete="tel"') +
+        (DB && ask ? field('pin', '확인용 숫자 4자리', '예: 4821', true, 'type="text" inputmode="numeric" maxlength="4" autocomplete="off"') +
+          '<p class="field-help">나중에 ‘나의 신청’에서 바꾸거나 취소할 때 씁니다. 잊지 않게 적어 두세요. 통장 비밀번호는 쓰지 마세요.</p>' : '') +
         (k.noAge ? '' :
           '<div class="field-group"><label for="f-age">' + (years ? '출생연도' : '연령대') + '</label>' +
             '<select class="field" id="f-age" name="' + (years ? 'born' : 'age') + '" required><option value="">선택해 주세요</option>' +
@@ -290,7 +315,7 @@
         (askTime || !ask ? field('when', askTime ? '위에 없는 편한 시간' : '편한 요일과 시간', askTime ? '예: 평일 저녁 7시' : '예: 평일 오후 2시 이후', false) : '') +
         '<div class="consent-box">' +
           '<strong>개인정보 수집 안내</strong>' +
-          '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : years ? ', 출생연도' : ', 연령대') + (seats ? ', 성별' : '') + (ask ? ', 지역' : '') + (askPlace ? ', 피하고 싶은 장소' : '') + (job ? ', 하시는 일' : '') + (askTime || !ask ? ', 편한 시간' : '') + '</li>' +
+          '<ul><li>항목: 이름(별명), 전화번호' + (k.noAge ? '' : years ? ', 출생연도' : ', 연령대') + (seats ? ', 성별' : '') + (ask ? ', 지역' : '') + (DB && ask ? ', 확인용 숫자 4자리' : '') + (askPlace ? ', 피하고 싶은 장소' : '') + (job ? ', 하시는 일' : '') + (askTime || !ask ? ', 편한 시간' : '') + '</li>' +
           '<li>목적: ' + '신청 확인과 일정 안내' + (k.rules ? ', 남녀 인원 안내, 참가비 확인과 환불' : '') + '</li>' +
           '<li>보관: ' + k.keep + '</li>' +
           (DB ? '<li>보관 장소: 수파베이스(Supabase) 서버</li>' : '') +
@@ -304,12 +329,7 @@
       '</form>',
       (root) => {
         root.querySelector('[data-other-age]')?.addEventListener('click', () => openApply('interest', '다른 연령대 모임'));
-        // '예'를 고른 분께만 피하고 싶은 장소를 보여 줍니다
-        const $avoid = root.querySelector('[data-avoid]');
-        root.querySelectorAll('[name=hasAvoid]').forEach((r) => r.addEventListener('change', () => {
-          $avoid.hidden = r.value !== '예';
-          if ($avoid.hidden) $avoid.querySelectorAll('input').forEach((i) => { i.checked = false; });
-        }));
+        bindAvoid(root);
         const $region = root.querySelector('[name=region]');
         const $far = root.querySelector('[data-far]');
         const showFar = () => {
@@ -329,18 +349,13 @@
           const get = (n) => fd.getAll(n).map((v) => v.toString().trim()).filter(Boolean).join(', ');
           if (get('far')) fd.set('region', get('far'));
           fd.delete('far');
-          if (askTime && !get('slot') && !get('when')) {
-            root.querySelector('[name=slot]').focus();
-            return toast('나올 수 있는 시간을 하나 이상 골라 주세요.');
-          }
-          if (get('hasAvoid') === '예' && !get('avoid')) {
-            root.querySelector('[name=avoid]').focus();
-            return toast('피하고 싶은 장소를 고르시거나 ‘아니요’를 눌러 주세요.');
-          }
+          if (!checkPicks(root, get, askTime)) return;
           fd.delete('hasAvoid');
           if (picked2) fd.set('topic', fullTitle(picked2));
           if (!get('name') || (ask && !get('region')) || !get('topic')) return toast('빈칸을 채워 주세요.');
           if (!/^0\d{8,10}$/.test(digits(get('phone')))) return toast('전화번호를 다시 확인해 주세요.');
+          if (DB && ask && !/^\d{4}$/.test(get('pin'))) return toast('확인용 숫자 4자리를 적어 주세요.');
+          if (DB && ask && /^(\d)\1{3}$|^1234$/.test(get('pin'))) return toast('1234나 같은 숫자 네 개는 남이 맞히기 쉽습니다. 다른 숫자로 정해 주세요.');
           const lines = [
             '[모임마켓 ' + k.title + ']',
             ...[['내용', 'topic'], ['하는 일', 'job'], ['지역', 'region'], ['나올 수 있는 시간', 'slot'], ['피하고 싶은 장소', 'avoid'], ['이름', 'name'],
@@ -355,19 +370,20 @@
           btn.disabled = true;
           btn.textContent = '보내는 중입니다';
           rpc('submit_application', { p: { ...data, kind: KINDS[kind] ? kind : 'meet', event_key: picked2 ? picked2.key : '', agree: 'true', rules: k.rules ? 'true' : '' } })
-            .then(() => openDone(k))
+            .then(() => openDone(k, DB && ask))
             .catch(() => openSend(text, true));   // 저장하지 못하면 문자 신청으로 안내합니다
         });
       }
     );
   }
 
-  function openDone(k) {
+  function openDone(k, mine) {
     openModal(
       '<h3>신청이 접수되었습니다</h3>' +
       '<p class="modal-sub">' + (k.rules ? '운영자가 확인한 뒤 문자로 연락드립니다. 아직 돈을 보내지 마세요.' : '운영자가 확인한 뒤 연락드립니다.') + '</p>' +
-      (TEL ? '<p class="call-line">바꾸거나 취소하시려면 <a href="sms:' + TEL + '">' + esc(PHONE) + '</a>로 문자 주세요.</p>' : '') +
-      '<button type="button" class="btn-primary btn-block" data-close>확인</button>'
+      (mine ? '<p class="call-line">바꾸거나 취소하실 때는 ‘나의 신청’에서 전화번호와 확인용 숫자 4자리를 넣으시면 됩니다.</p>' : '') +
+      '<button type="button" class="btn-primary btn-block" data-close>확인</button>' +
+      (mine ? '<a class="btn-secondary btn-block event-more" href="./my.html">나의 신청 보기</a>' : '')
     );
   }
 
@@ -633,6 +649,124 @@
     );
   }
   $install.forEach((b) => b.addEventListener('click', () => { setMenu(false); install(); }));
+
+  // ──────────────────────────────────────────────
+  // 나의 신청 (my.html): 전화번호와 숫자 4자리로 본인 신청을 보고 바꿉니다. 화면을 닫으면 다시 넣어야 합니다
+  // ──────────────────────────────────────────────
+  const $my = document.getElementById('my-app');
+  if ($my && DB) {
+    const STATE = { 접수: '신청 접수됨', 확인: '운영자가 확인함', 입금: '입금 확인됨', 취소: '취소됨', 완료: '끝난 신청' };
+    const FAIL = {
+      wrong: '전화번호나 숫자 4자리가 맞지 않습니다.',
+      locked: '여러 번 틀려 잠시 막았습니다. 30분 뒤에 다시 해 주세요.',
+      closed: '지금은 바꿀 수 없는 신청입니다. 문자로 물어봐 주세요.'
+    };
+    let me = null;      // { p_phone, p_pin }
+    let items = [];
+    const ask = async (name, body) => {
+      try { return await rpc(name, body); } catch (e) { return { status: 'net' }; }
+    };
+    const fail = (st) => toast(FAIL[st] || '연결하지 못했습니다. 잠시 뒤에 다시 해 주세요.');
+    const askLine = TEL ? '<p class="ask-line">숫자 4자리를 잊으셨나요? 문자 문의 <a href="sms:' + TEL + '">' + esc(PHONE) + '</a></p>' : '';
+
+    function drawLogin() {
+      $my.innerHTML = '<form class="detail-card">' +
+        field('phone', '신청할 때 적은 전화번호', '010-0000-0000', true, 'type="tel" maxlength="14" autocomplete="tel"') +
+        field('pin', '확인용 숫자 4자리', '', true, 'type="text" inputmode="numeric" maxlength="4" autocomplete="off"') +
+        '<button type="submit" class="btn-primary btn-block">나의 신청 보기</button>' + askLine + '</form>';
+      $my.querySelector('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const btn = e.target.querySelector('[type=submit]');
+        me = { p_phone: digits(fd.get('phone')), p_pin: (fd.get('pin') || '').trim() };
+        if (!/^0\d{8,10}$/.test(me.p_phone) || !/^\d{4}$/.test(me.p_pin)) return toast('전화번호와 숫자 4자리를 확인해 주세요.');
+        btn.disabled = true;
+        if (!await loadMine()) btn.disabled = false;
+      });
+    }
+    async function loadMine() {
+      const r = await ask('my_applications', me);
+      if (r.status !== 'ok') { fail(r.status); return false; }
+      items = r.items;
+      drawMine();
+      return true;
+    }
+    const refundAsked = (a) => a.status === '입금' && a.self_note === '환불 요청';
+    // 끝났거나 취소한 신청, 이미 환불을 요청한 신청은 보기만 합니다
+    const live = (a) => ['접수', '확인', '입금'].includes(a.status) && !refundAsked(a) && !(a.meet_date && a.meet_date < a.today);
+    const canChange = (a) => {
+      const ev = EVENTS.find((e) => e.key && e.key === a.event_key);
+      return live(a) && a.status !== '입금' && !(ev && !ev.askTime && !ev.askPlace);
+    };
+    function drawMine() {
+      $my.innerHTML = '<p class="my-hello"><strong>' + esc(items[0].name) + '</strong>님, 신청하신 내용입니다.</p>' +
+        items.map((a, i) => '<article class="detail-card my-card' + (live(a) ? '' : ' is-off') + '">' +
+          '<p class="tag-list"><span class="open-badge' + (live(a) ? '' : ' is-waiting') + '">' + (refundAsked(a) ? '취소·환불 요청함' : esc(STATE[a.status] || a.status)) + '</span></p>' +
+          '<h2>' + esc(a.topic) + '</h2>' +
+          factList([['신청한 날', a.applied_on], ['지역', a.region], ['고른 시간', a.slot], ['다른 시간', a.free_time], ['피할 장소', a.avoid || '없음'], ['모임 날짜', a.meet_date]]) +
+          (refundAsked(a) ? '<p>운영자가 확인하고 환불을 도와드립니다. 문자로 연락드리겠습니다.</p>' : '') +
+          (live(a) ? '<div class="my-actions">' +
+            (canChange(a) ? '<button type="button" class="btn-secondary" data-change="' + i + '">시간·장소 바꾸기</button>' : '') +
+            '<button type="button" class="btn-secondary is-danger" data-cancel="' + i + '">신청 취소하기</button></div>' : '') +
+        '</article>').join('') +
+        '<button type="button" class="btn-secondary btn-block" data-out>다 봤습니다. 화면 닫기</button>' + (TEL ? '<p class="ask-line">문자 문의 <a href="sms:' + TEL + '">' + esc(PHONE) + '</a></p>' : '');
+    }
+    async function update(a, action, p, done) {
+      const r = await ask('my_update', { ...me, p_id: a.id, p_action: action, p: p || {} });
+      if (!done[r.status]) { fail(r.status); return false; }
+      closeModal();
+      await loadMine();
+      toast(done[r.status]);
+      return true;
+    }
+    function openChange(a) {
+      openModal('<h3>시간·장소 바꾸기</h3><p class="modal-sub">' + esc(a.topic) + '</p><form id="my-form">' +
+        pickMany('slot', '나올 수 있는 시간 (여러 개 고를 수 있습니다)', TIMES) +
+        field('when', '위에 없는 편한 시간', '예: 평일 저녁 7시', false) + avoidBlock() +
+        '<button type="submit" class="btn-primary btn-block">이대로 바꾸기</button></form>', (root) => {
+        bindAvoid(root);
+        const has = (v, t) => (v || '').split(', ').includes(t);
+        root.querySelectorAll('[name=slot]').forEach((i) => { i.checked = has(a.slot, i.value); });
+        root.querySelector('[name=when]').value = a.free_time || '';
+        if (a.avoid) {
+          root.querySelector('[name=hasAvoid][value=예]').click();
+          root.querySelectorAll('[name=avoid]').forEach((i) => { i.checked = has(a.avoid, i.value); });
+        }
+        root.querySelector('form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const get = (n) => fd.getAll(n).map((v) => v.toString().trim()).filter(Boolean).join(', ');
+          if (!checkPicks(root, get, true)) return;
+          const btn = e.target.querySelector('[type=submit]');
+          btn.disabled = true;
+          if (!await update(a, 'change', { slot: get('slot'), when: get('when'), avoid: get('avoid') }, { changed: '바꿨습니다.' })) btn.disabled = false;
+        });
+      });
+    }
+    function openCancel(a) {
+      const today = a.status === '입금' && a.meet_date === a.today;
+      openModal('<h3>신청을 취소할까요?</h3><p class="modal-sub">' + esc(a.topic) + '</p>' +
+        '<p class="call-line">' + (today ? '<strong>오늘이 모임 날이라 참가비를 돌려드리지 않습니다.</strong> 그래도 못 오시면 취소해 주세요. 다른 분들이 기다리지 않습니다.'
+          : a.status === '입금' ? '운영자가 확인하고 참가비를 전액 돌려드립니다. 환불받으실 계좌는 문자로 여쭙겠습니다.'
+          : '아직 입금하지 않으셔서 바로 취소됩니다. 이유는 묻지 않습니다.') + '</p>' +
+        '<button type="button" class="btn-primary btn-block" data-yes>네, 취소합니다</button>' +
+        '<button type="button" class="btn-secondary btn-block event-more" data-close>아니요, 그대로 둡니다</button>', (root) => {
+        root.querySelector('[data-yes]').addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          if (!await update(a, 'cancel', null, { cancelled: '취소했습니다.', refund: '취소와 환불을 요청했습니다.', noshow: '취소했습니다.' })) btn.disabled = false;
+        });
+      });
+    }
+    $my.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.change) openChange(items[b.dataset.change]);
+      else if (b.dataset.cancel) openCancel(items[b.dataset.cancel]);
+      else if ('out' in b.dataset) { me = null; items = []; drawLogin(); }
+    });
+    drawLogin();
+  }
 
   // ──────────────────────────────────────────────
   // 8) 생활 습관 (lifestyle.html): 답은 저장·전송하지 않음

@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gamja+Flower&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="./assets/css/style.css?v=20261225i">
+<link rel="stylesheet" href="./assets/css/style.css?v=20261225j">
 </head>
 <body>
 
@@ -48,6 +48,7 @@
       <a href="./rules.html">모임 약속</a>
       <a href="./index.html#place">장소와 시간</a>
       <a href="./lifestyle.html">생활 습관</a>
+      <a href="./my.html" data-db hidden>나의 신청</a>
       <a href="./index.html#faq">도움말</a>
     </nav>
 
@@ -84,6 +85,7 @@
       <a href="./rules.html">모임 약속</a>
       <a href="./index.html#place">장소와 시간</a>
       <a href="./lifestyle.html">생활 습관</a>
+      <a href="./my.html" data-db hidden>나의 신청</a>
       <a href="./index.html#faq">도움말</a>
   </nav>
   <button type="button" class="btn-secondary install-btn" data-install>휴대전화에 추가하기</button>
@@ -98,8 +100,8 @@
 
     <h2>1. 받는 정보와 목적</h2>
     <ul>
-      <li>모임 신청: 이름 또는 별명, 전화번호, 출생연도, 성별, 지역, 편한 시간, 피하고 싶은 장소</li>
-      <li>관심 등록: 이름 또는 별명, 전화번호, 출생연도나 연령대, 지역, 편한 시간, 피하고 싶은 장소, 하시는 일(같은 업종 모임만)</li>
+      <li>모임 신청: 이름 또는 별명, 전화번호, 출생연도, 성별, 지역, 편한 시간, 피하고 싶은 장소<span data-db hidden>, 확인용 숫자 4자리</span></li>
+      <li>관심 등록: 이름 또는 별명, 전화번호, 출생연도나 연령대, 지역, 편한 시간, 피하고 싶은 장소, 하시는 일(같은 업종 모임만)<span data-db hidden>, 확인용 숫자 4자리</span></li>
       <li>진행자 문의: 이름 또는 별명, 전화번호, 문의 내용, 편한 시간</li>
       <li>참가비 입금과 환불: 입금자 이름, 입금 날짜와 금액, 환불받을 계좌</li>
       <li>연락처 연결 요청: 요청하신 분과 상대의 별명, 전화번호, 두 분의 동의 여부</li>
@@ -133,12 +135,13 @@
     <h2>6. 안전하게 지키는 방법</h2>
     <ul>
       <li>신청 정보는 운영자만 봅니다.</li>
+      <li data-db hidden>확인용 숫자 4자리는 알아볼 수 없게 바꿔 저장하며, 운영자도 볼 수 없습니다. 여러 번 틀리면 잠시 막습니다.</li>
       <li data-db hidden>데이터베이스는 관리자로 등록한 계정으로 로그인해야만 볼 수 있습니다.</li>
       <li>신청 정보가 있는 휴대전화와 명단은 비밀번호로 잠급니다.</li>
     </ul>
 
     <h2>7. 이용자의 권리</h2>
-    <p>언제든 자신의 정보를 확인하거나 고치고, 삭제와 동의 철회를 요청할 수 있습니다. 운영자에게 전화나 문자로 알려 주세요. <a data-tel href="#">전화</a></p>
+    <p>언제든 자신의 정보를 확인하거나 고치고, 삭제와 동의 철회를 요청할 수 있습니다.<span data-db hidden> ‘나의 신청’에서 직접 보고 바꾸거나 취소하실 수도 있습니다.</span> 운영자에게 전화나 문자로 알려 주세요. <a data-tel href="#">전화</a></p>
 
     <h2>8. 브라우저 저장</h2>
     <p>선택한 글자 크기만 사용하시는 기기에 저장합니다. 글꼴을 불러올 때 구글 서버에 접속하며, 이때 접속 주소(IP) 등이 전달될 수 있습니다.</p>
@@ -168,6 +171,7 @@
         <h5>모임</h5>
         <ul>
           <li><a href="./meeting.html">첫 모임 안내</a></li>
+          <li data-db hidden><a href="./my.html">나의 신청</a></li>
           <li><a href="./index.html#how">진행 방법</a></li>
           <li><a href="./lifestyle.html">생활 습관</a></li>
         </ul>
@@ -199,7 +203,7 @@
 <!-- 알림 문구 -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="./assets/js/config.js?v=20261225i"></script>
-<script src="./assets/js/app.js?v=20261225i"></script>
+<script src="./assets/js/config.js?v=20261225j"></script>
+<script src="./assets/js/app.js?v=20261225j"></script>
 </body>
 </html>

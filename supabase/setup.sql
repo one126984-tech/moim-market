@@ -132,7 +132,8 @@ declare
   ph text := regexp_replace(coalesce(p->>'phone', ''), '\D', '', 'g');
   bn int  := nullif(substring(coalesce(p->>'born', '') from '^\d{4}'), '')::int;
   yr int  := extract(year from public.kr_today());
-  tp text;
+  pn text := coalesce(p->>'pin', '');
+  nid uuid;
 begin
   if k is null or k not in ('meet','interest','suggest','lead','partner') then raise exception 'invalid'; end if;
   if length(p::text) > 3000 then raise exception 'invalid'; end if;
@@ -141,6 +142,7 @@ begin
   if bn is not null and (bn < 1920 or bn > yr - 19) then raise exception 'invalid'; end if;
   if k = 'meet' and (bn is null or coalesce(p->>'gender','') not in ('남자','여자')
       or coalesce(p->>'event_key','') = '' or (p->>'rules') is distinct from 'true') then raise exception 'invalid'; end if;
+  if pn <> '' and pn !~ '^\d{4}$' then raise exception 'invalid'; end if;
   if k = 'partner' and (btrim(coalesce(p->>'shop','')) = '' or btrim(coalesce(p->>'area','')) = '') then raise exception 'invalid'; end if;
 
   -- 장난 신청 막기: 넘으면 화면이 문자 신청으로 안내합니다
@@ -158,17 +160,14 @@ begin
     left(p->>'job', 40), left(p->>'when', 60),
     case when k = 'partner' then jsonb_build_object(
       '매장', left(p->>'shop', 60), '주소', left(p->>'area', 80), '방 크기', left(p->>'room', 60),
-      '방 요금', left(p->>'fee', 60), '유리창', left(p->>'window', 10)) end);
+      '방 요금', left(p->>'fee', 60), '유리창', left(p->>'window', 10)) end)
+  returning id into nid;
+  if pn <> '' then
+    insert into public.application_pins values (nid, extensions.crypt(pn, extensions.gen_salt('bf', 8)));
+  end if;
 
   -- 휴대전화 알림: 이름과 번호는 보내지 않습니다. 알림이 실패해도 신청은 저장됩니다
-  begin
-    select alert_topic into tp from public.settings where id = 1;
-    if tp is not null then
-      perform net.http_post(url := 'https://ntfy.sh/',
-        body := jsonb_build_object('topic', tp, 'title', '모임마켓', 'message', '새 신청이 들어왔습니다. 관리자 화면을 확인하세요.'));
-    end if;
-  exception when others then null;
-  end;
+  perform public.send_alert('새 신청이 들어왔습니다. 관리자 화면을 확인하세요.');
   return 'ok';
 end $$;
 
@@ -203,3 +202,115 @@ grant execute on function public.is_admin(), public.purge_expired(), public.kr_t
 
 -- 9) 알림 보내기 기능 (설치되지 않아도 신청 저장은 됩니다)
 do $$ begin create extension if not exists pg_net; exception when others then raise notice 'pg_net 없음: 알림만 쓰지 못합니다'; end $$;
+
+-- 10) 나의 신청: 전화번호와 확인용 숫자 4자리로 본인 신청을 보고, 바꾸고, 취소합니다
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+
+alter table public.applications add column if not exists self_note text;         -- 본인이 한 일: '본인이 변경함' 등
+alter table public.applications add column if not exists self_at timestamptz;
+
+-- 숫자 4자리는 알아볼 수 없게 바꿔서 따로 둡니다. 관리자 화면에서도 볼 수 없습니다
+create table if not exists public.application_pins (
+  application_id uuid primary key references public.applications(id) on delete cascade,
+  pin_hash text not null
+);
+-- 틀린 횟수. 전화번호는 알아볼 수 없게 바꿔 적고 하루 뒤 지웁니다
+create table if not exists public.pin_failures (
+  phone_hash text not null,
+  failed_at  timestamptz not null default now()
+);
+create index if not exists pin_failures_idx on public.pin_failures (phone_hash, failed_at);
+alter table public.application_pins enable row level security;
+alter table public.pin_failures     enable row level security;
+revoke all on public.application_pins, public.pin_failures from public, anon, authenticated;
+
+create or replace function public.send_alert(msg text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare tp text;
+begin
+  select alert_topic into tp from public.settings where id = 1;
+  if tp is not null then
+    perform net.http_post(url := 'https://ntfy.sh/',
+      body := jsonb_build_object('topic', tp, 'title', '모임마켓', 'message', msg));
+  end if;
+exception when others then null;
+end $$;
+
+-- 맞으면 'ok', 틀리면 'wrong', 여러 번 틀리면 'locked' (30분에 5번, 하루에 10번까지)
+create or replace function public.check_pin(ph text, pin text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare h text := encode(extensions.digest('moim' || ph, 'sha256'), 'hex');
+begin
+  perform pg_advisory_xact_lock(hashtext(h));
+  delete from public.pin_failures where failed_at < now() - interval '1 day';
+  if (select count(*) from public.pin_failures where phone_hash = h and failed_at > now() - interval '30 minutes') >= 5
+    or (select count(*) from public.pin_failures where phone_hash = h) >= 10
+    or (select count(*) from public.pin_failures where failed_at > now() - interval '1 hour') >= 300
+  then return 'locked'; end if;
+  if ph ~ '^0\d{8,10}$' and pin ~ '^\d{4}$' and exists (
+    select 1 from public.applications a join public.application_pins p on p.application_id = a.id
+    where a.phone = ph and p.pin_hash = extensions.crypt(pin, p.pin_hash)) then return 'ok'; end if;
+  insert into public.pin_failures (phone_hash) values (h);
+  return 'wrong';
+end $$;
+
+create or replace function public.my_applications(p_phone text, p_pin text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  ph text := regexp_replace(coalesce(p_phone, ''), '\D', '', 'g');
+  st text := public.check_pin(ph, coalesce(p_pin, ''));
+begin
+  if st <> 'ok' then return jsonb_build_object('status', st); end if;
+  return jsonb_build_object('status', 'ok', 'items', (
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'id', a.id, 'kind', a.kind, 'event_key', a.event_key, 'topic', a.topic, 'name', left(a.name, 1) || '**',
+      'region', a.region, 'slot', a.slot, 'avoid', a.avoid, 'free_time', a.free_time, 'status', a.status,
+      'meet_date', a.meet_date, 'self_note', a.self_note,
+      'applied_on', (a.created_at at time zone 'Asia/Seoul')::date,
+      'today', public.kr_today()) order by a.created_at desc), '[]'::jsonb)
+    from public.applications a join public.application_pins p on p.application_id = a.id
+    where a.phone = ph and p.pin_hash = extensions.crypt(p_pin, p.pin_hash)));
+end $$;
+
+-- 바꾸기와 취소. 결과: changed, cancelled, refund(환불 요청), noshow(당일 취소), closed(처리할 수 없음)
+create or replace function public.my_update(p_phone text, p_pin text, p_id uuid, p_action text, p jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  ph text := regexp_replace(coalesce(p_phone, ''), '\D', '', 'g');
+  st text := public.check_pin(ph, coalesce(p_pin, ''));
+  a  public.applications;
+  r  text;
+begin
+  if st <> 'ok' then return jsonb_build_object('status', st); end if;
+  select x.* into a from public.applications x join public.application_pins q on q.application_id = x.id
+    where x.id = p_id and x.phone = ph and q.pin_hash = extensions.crypt(p_pin, q.pin_hash) for update of x;
+  if a.id is null or a.kind not in ('meet','interest','suggest') or a.status in ('취소','완료')
+    or (a.meet_date is not null and a.meet_date < public.kr_today()) then return jsonb_build_object('status', 'closed'); end if;
+
+  if p_action = 'change' then
+    if a.status not in ('접수','확인') then return jsonb_build_object('status', 'closed'); end if;
+    if btrim(coalesce(p->>'slot','') || coalesce(p->>'when','')) = '' then return jsonb_build_object('status', 'closed'); end if;
+    update public.applications set slot = left(p->>'slot', 120), avoid = nullif(left(p->>'avoid', 60), ''),
+      free_time = left(p->>'when', 60), self_note = '본인이 변경함', self_at = now() where id = a.id;
+    r := 'changed';
+  elsif p_action = 'cancel' then
+    if a.status <> '입금' then
+      update public.applications set status = '취소', self_note = '본인이 취소함', self_at = now() where id = a.id;
+      r := 'cancelled';
+    elsif a.meet_date = public.kr_today() then
+      update public.applications set status = '취소', self_note = '당일 취소 (환불 없음)', self_at = now() where id = a.id;
+      r := 'noshow';
+    else
+      update public.applications set self_note = '환불 요청', self_at = now() where id = a.id;
+      r := 'refund';
+    end if;
+    perform public.send_alert(case r when 'refund' then '입금하신 분이 취소와 환불을 요청했습니다. 관리자 화면을 확인하세요.' else '신청을 취소한 분이 있습니다. 관리자 화면을 확인하세요.' end);
+  else return jsonb_build_object('status', 'closed');
+  end if;
+  return jsonb_build_object('status', r);
+end $$;
+
+revoke all on function public.send_alert(text), public.check_pin(text, text),
+  public.my_applications(text, text), public.my_update(text, text, uuid, text, jsonb) from public, anon, authenticated;
+grant execute on function public.my_applications(text, text), public.my_update(text, text, uuid, text, jsonb) to anon, authenticated;

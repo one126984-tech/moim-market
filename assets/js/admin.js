@@ -89,6 +89,7 @@
     draw();
   }
 
+  const refundAsked = (a) => a.self_note === '환불 요청' && a.status === '입금';
   function card(a) {
     const k = KINDS[a.kind];
     const pay = pays.filter((p) => p.application_id === a.id);
@@ -96,7 +97,7 @@
     const facts = [a.born ? a.born + '년생' : a.age_group, a.gender, a.job, a.region, a.slot, a.avoid ? '피하고 싶은 장소: ' + a.avoid : '', a.free_time]
       .concat(Object.entries(a.shop || {}).filter((r) => r[1]).map((r) => r[0] + ': ' + r[1])).filter(Boolean);
     return '<article class="adm-card" data-id="' + a.id + '">' +
-      '<h2>' + esc(a.name) + ' ' + (a.status === '접수' ? '<span class="adm-new">새 신청</span>' : '') + '</h2>' +
+      '<h2>' + esc(a.name) + ' ' + (a.status === '접수' ? '<span class="adm-new">새 신청</span>' : '') + (a.self_note ? ' <span class="adm-self' + (refundAsked(a) ? ' is-hot' : '') + '">' + esc(a.self_note) + ' ' + new Date(a.self_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }) + '</span>' : '') + '</h2>' +
       '<p><a href="tel:' + esc(a.phone) + '">' + esc(a.phone) + '</a></p>' +
       (a.topic ? '<p><strong>' + esc(a.topic) + '</strong>' + (a.event_key ? ' <span class="adm-sub">' + esc(a.event_key) + '</span>' : '') + '</p>' : '') +
       '<p>' + facts.map(esc).join(' · ') + '</p>' +
@@ -119,7 +120,7 @@
 
   function draw() {
     const list = rows.filter((r) => r.kind === tab);
-    const fresh = (k) => rows.filter((r) => r.kind === k && r.status === '접수').length;
+    const fresh = (k) => rows.filter((r) => r.kind === k && (r.status === '접수' || refundAsked(r))).length;
     const events = {};
     if (tab === 'meet') list.filter((r) => r.status === '확인' || r.status === '입금').forEach((r) => {
       const e = events[r.event_key] = events[r.event_key] || { topic: r.topic, 남자: 0, 여자: 0, 입금: 0, times: {} };

@@ -1400,3 +1400,12 @@ h3:focus, .life-result:focus { outline: none; }
 .avoid-pick .life-opt:has(input:checked) { border-color: #B3261E; background: #F9D3CF; }
 .avoid-pick .life-opt:has(input:checked) span::after { content: ' 빼 주세요'; color: #B3261E; }
 .avoid-pick .life-opt input { accent-color: #B3261E; }
+
+/* 나의 신청 */
+.my-hello { font-size: 1.1rem; margin: 0 0 16px; }
+.my-card { margin-bottom: 18px; }
+.my-card h2 { font-family: 'Gowun Batang', serif; font-size: 1.3rem; margin: 0 0 12px; }
+.my-card.is-off { opacity: 0.75; }
+.my-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.my-actions .btn-secondary { flex: 1 1 200px; }
+.btn-secondary.is-danger { color: #B3261E; border-color: #B3261E; }
