@@ -1386,3 +1386,17 @@ h3:focus, .life-result:focus { outline: none; }
 #install { background: var(--c-cream); }
 .ask-line { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--c-line); text-align: center; }
 .ask-line a { color: var(--c-pine); font-weight: 700; white-space: nowrap; }
+
+/* 신청 창: 피하고 싶은 장소 */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.yes-no { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.yes-no legend { width: 100%; }
+.yes-no label.life-opt { flex: 1 1 130px; }
+.avoid-pick { margin: 0 0 18px; padding: 16px; border: 2px solid #B3261E; border-radius: 16px; background: #FDECEA; }
+.avoid-title { margin: 0; font-size: 1.25rem; font-weight: 700; color: #B3261E; }
+.avoid-sub { margin: 4px 0 12px; color: var(--c-soil); }
+.avoid-pick .field-group { margin: 0; }
+.avoid-pick label.life-opt:last-child { margin-bottom: 0; }
+.avoid-pick .life-opt:has(input:checked) { border-color: #B3261E; background: #F9D3CF; }
+.avoid-pick .life-opt:has(input:checked) span::after { content: ' 빼 주세요'; color: #B3261E; }
+.avoid-pick .life-opt input { accent-color: #B3261E; }

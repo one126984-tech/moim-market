@@ -267,8 +267,13 @@
           '<div data-far hidden>' + field('far', '어느 지역인가요?', '예: 인천 서구, 부산 해운대구', true, 'maxlength="30" disabled') + '</div>' : '') +
         (askTime ? pickMany('slot', '나올 수 있는 시간 (여러 개 고를 수 있습니다)', TIMES) +
           '<p class="field-help">가장 많이 고르신 시간부터 엽니다. 모임은 90분입니다.</p>' : '') +
-        (askPlace ? pickMany('avoid', '꼭 피하고 싶은 장소 (선택)', AVOID) +
-          '<p class="field-help">없으면 비워 두세요. 장소는 인원이 모인 뒤 함께 정합니다.</p>' : '') +
+        (askPlace ? '<fieldset class="field-group multi yes-no"><legend>피하고 싶은 장소가 있으세요?</legend>' +
+            '<label class="life-opt"><input type="radio" name="hasAvoid" value="아니요" checked><span>아니요</span></label>' +
+            '<label class="life-opt"><input type="radio" name="hasAvoid" value="예"><span>예, 있어요</span></label></fieldset>' +
+          '<div class="avoid-pick" data-avoid hidden><p class="avoid-title">🚫 피하고 싶은 장소</p>' +
+            '<p class="avoid-sub">가기 <strong>싫은</strong> 곳을 골라 주세요. 고르신 곳은 후보에서 뺍니다.</p>' +
+            pickMany('avoid', '', AVOID).replace('<legend></legend>', '<legend class="sr-only">피하고 싶은 장소</legend>') + '</div>' +
+          '<p class="field-help">장소는 인원이 모인 뒤 함께 정합니다.</p>' : '') +
         field('name', '이름 또는 별명', '', true, 'maxlength="20" autocomplete="name"') +
         field('phone', '연락받을 전화번호', '010-0000-0000', true, 'type="tel" maxlength="14" autocomplete="tel"') +
         (k.noAge ? '' :
@@ -299,6 +304,12 @@
       '</form>',
       (root) => {
         root.querySelector('[data-other-age]')?.addEventListener('click', () => openApply('interest', '다른 연령대 모임'));
+        // '예'를 고른 분께만 피하고 싶은 장소를 보여 줍니다
+        const $avoid = root.querySelector('[data-avoid]');
+        root.querySelectorAll('[name=hasAvoid]').forEach((r) => r.addEventListener('change', () => {
+          $avoid.hidden = r.value !== '예';
+          if ($avoid.hidden) $avoid.querySelectorAll('input').forEach((i) => { i.checked = false; });
+        }));
         const $region = root.querySelector('[name=region]');
         const $far = root.querySelector('[data-far]');
         const showFar = () => {
@@ -322,6 +333,11 @@
             root.querySelector('[name=slot]').focus();
             return toast('나올 수 있는 시간을 하나 이상 골라 주세요.');
           }
+          if (get('hasAvoid') === '예' && !get('avoid')) {
+            root.querySelector('[name=avoid]').focus();
+            return toast('피하고 싶은 장소를 고르시거나 ‘아니요’를 눌러 주세요.');
+          }
+          fd.delete('hasAvoid');
           if (picked2) fd.set('topic', fullTitle(picked2));
           if (!get('name') || (ask && !get('region')) || !get('topic')) return toast('빈칸을 채워 주세요.');
           if (!/^0\d{8,10}$/.test(digits(get('phone')))) return toast('전화번호를 다시 확인해 주세요.');
