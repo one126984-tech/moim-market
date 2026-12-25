@@ -16,10 +16,10 @@ window.MOIM_CONFIG = {
         켜는 순서는 supabase/README.md 에 있습니다. url 과 key 가 비어 있으면 true 여도 켜지지 않습니다
         key 에는 'sb_publishable_' 로 시작하는 공개용 키만 넣으세요. 'sb_secret_' 키는 절대 넣지 마세요 */
   database: {
-    enabled: false,
+    enabled: true,
     url: 'https://wvvaycrvlirrtemfthls.supabase.co',
     key: 'sb_publishable_tZM3ae0_YYzpnAUK8X4fYg_xiwaF8jU',   // 공개용 키
-    since: ''       // 켠 날짜. 개인정보처리방침의 적용 날짜가 됩니다. 예: '2027년 1월 20일'
+    since: '2026년 12월 25일'       // 켠 날짜. 개인정보처리방침의 적용 날짜가 됩니다. 예: '2027년 1월 20일'
   },
 
   /* 2) 모든 모임에 똑같이 들어가는 내용 */
