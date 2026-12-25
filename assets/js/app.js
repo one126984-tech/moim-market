@@ -709,7 +709,7 @@
             (canChange(a) ? '<button type="button" class="btn-secondary" data-change="' + i + '">시간·장소 바꾸기</button>' : '') +
             '<button type="button" class="btn-secondary is-danger" data-cancel="' + i + '">신청 취소하기</button></div>' : '') +
         '</article>').join('') +
-        '<button type="button" class="btn-secondary btn-block" data-out>다 봤습니다. 화면 닫기</button>' + (TEL ? '<p class="ask-line">문자 문의 <a href="sms:' + TEL + '">' + esc(PHONE) + '</a></p>' : '');
+        '<button type="button" class="btn-secondary btn-block" data-out>저장하고 나가기</button>' + (TEL ? '<p class="ask-line">문자 문의 <a href="sms:' + TEL + '">' + esc(PHONE) + '</a></p>' : '');
     }
     async function update(a, action, p, done) {
       const r = await ask('my_update', { ...me, p_id: a.id, p_action: action, p: p || {} });
@@ -723,7 +723,7 @@
       openModal('<h3>시간·장소 바꾸기</h3><p class="modal-sub">' + esc(a.topic) + '</p><form id="my-form">' +
         pickMany('slot', '나올 수 있는 시간 (여러 개 고를 수 있습니다)', TIMES) +
         field('when', '위에 없는 편한 시간', '예: 평일 저녁 7시', false) + avoidBlock() +
-        '<button type="submit" class="btn-primary btn-block">이대로 바꾸기</button></form>', (root) => {
+        '<button type="submit" class="btn-primary btn-block">저장하기</button></form>', (root) => {
         bindAvoid(root);
         const has = (v, t) => (v || '').split(', ').includes(t);
         root.querySelectorAll('[name=slot]').forEach((i) => { i.checked = has(a.slot, i.value); });
@@ -739,7 +739,7 @@
           if (!checkPicks(root, get, true)) return;
           const btn = e.target.querySelector('[type=submit]');
           btn.disabled = true;
-          if (!await update(a, 'change', { slot: get('slot'), when: get('when'), avoid: get('avoid') }, { changed: '바꿨습니다.' })) btn.disabled = false;
+          if (!await update(a, 'change', { slot: get('slot'), when: get('when'), avoid: get('avoid') }, { changed: '저장했습니다.' })) btn.disabled = false;
         });
       });
     }
@@ -763,7 +763,7 @@
       if (!b) return;
       if (b.dataset.change) openChange(items[b.dataset.change]);
       else if (b.dataset.cancel) openCancel(items[b.dataset.cancel]);
-      else if ('out' in b.dataset) { me = null; items = []; drawLogin(); }
+      else if ('out' in b.dataset) { me = null; items = []; location.href = './index.html'; }
     });
     drawLogin();
   }
