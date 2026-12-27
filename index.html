@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gamja+Flower&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="./assets/css/style.css?v=20261227a">
+<link rel="stylesheet" href="./assets/css/style.css?v=20261227b">
 </head>
 <body>
 
@@ -363,12 +363,19 @@
 </section>
 
 <!-- 휴대전화에 추가하기 -->
-<section id="install" class="section" data-install-box>
+<section id="install" class="section">
   <div class="container">
-    <div class="lead-cta-card">
-      <h2>휴대전화에서<br>바로 여세요</h2>
-      <p>홈 화면에 모임마켓 아이콘을 만들면 앱처럼 눌러서 열 수 있습니다. 단추를 누르면 쓰시는 휴대전화에 맞는 순서를 알려드립니다.</p>
-      <button type="button" class="btn-primary" data-install>휴대전화에 앱처럼 추가하기</button>
+    <div class="lead-cta-card cta-two">
+      <div data-install-box>
+        <h2>휴대전화에서<br>바로 여세요</h2>
+        <p>홈 화면에 모임마켓 아이콘을 만들면 앱처럼 눌러서 열 수 있습니다. 단추를 누르면 쓰시는 휴대전화에 맞는 순서를 알려드립니다.</p>
+        <button type="button" class="btn-primary" data-install>휴대전화에 앱처럼 추가하기</button>
+      </div>
+      <div class="open-box" id="open-meeting">
+        <h2>모임개설을 해보세요</h2>
+        <p>나누고 싶은 얘기가 있으면 직접 주제와 장소를 정해서 모임개설 신청을 해주세요. 검토 후 올려드립니다.</p>
+        <button type="button" class="open-btn" data-apply="open">모임개설 신청하기</button>
+      </div>
     </div>
   </div>
 </section>
@@ -405,6 +412,10 @@
       <details class="faq-item">
         <summary>김포가 아니어도 신청할 수 있나요?</summary>
         <p>지금 모집하는 모임은 김포에서 엽니다. 다른 지역은 희망자를 받고 있습니다. 신청 창에서 지역을 고르시면, 그 지역에 희망하시는 분이 모일 때 연락드립니다.</p>
+      </details>
+      <details class="faq-item">
+        <summary>제가 직접 모임을 열 수 있나요?</summary>
+        <p>네. ‘모임개설 신청하기’에서 주제와 장소를 적어 보내 주세요. 운영자가 검토하고 연락드린 뒤 사이트에 올려드립니다. 물건 판매, 투자, 종교, 정치, 이성 소개가 목적인 모임은 올리지 않습니다. 참가비는 모임마켓이 받으며, 여시는 분이 따로 받지 않습니다.</p>
       </details>
       <details class="faq-item">
         <summary>반장은 꼭 맡아야 하나요?</summary>
@@ -518,7 +529,7 @@
       <div class="footer-col">
         <h5>함께하기</h5>
         <ul>
-          <li><a href="#" data-apply="lead">진행자 문의</a></li>
+          <li><a href="#" data-apply="open">모임개설 신청</a></li>
         </ul>
       </div>
       <div class="footer-col">
@@ -542,7 +553,7 @@
 <!-- 알림 문구 -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="./assets/js/config.js?v=20261227a"></script>
-<script src="./assets/js/app.js?v=20261227a"></script>
+<script src="./assets/js/config.js?v=20261227b"></script>
+<script src="./assets/js/app.js?v=20261227b"></script>
 </body>
 </html>

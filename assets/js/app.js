@@ -384,6 +384,73 @@
     );
   }
 
+  // 모임개설 신청서: 운영자가 관리자 화면에서 검토한 뒤 사이트에 올립니다
+  function openHost() {
+    const area = (name, label, example, required, max) => '<div class="field-group"><label for="f-' + name + '">' + label + (required ? '' : ' (선택)') + '</label>' +
+      '<textarea class="field" id="f-' + name + '" name="' + name + '" rows="3" maxlength="' + max + '"' + (required ? ' required' : '') + ' placeholder="' + esc(example) + '"></textarea></div>';
+    const lines = [['주제', 'topic'], ['소개', 'descr'], ['나눌 이야기', 'talk'], ['연령대', 'target'], ['지역', 'region'], ['장소', 'place'], ['생각해 둔 장소', 'spot'],
+      ['열 수 있는 시간', 'slot'], ['다른 시간', 'when'], ['경험', 'career'], ['이름', 'name'], ['전화', 'phone'], ['신청하시는 분 연령대', 'age']];
+    openModal('<h3>모임개설 신청</h3>' +
+      '<p class="modal-sub">적어 주신 내용을 운영자가 검토하고 연락드립니다. 승인되면 사이트에 올려드립니다.</p>' +
+      '<form id="host-form">' +
+        field('topic', '모임 주제', '예: 텃밭 가꾸는 이야기', true, 'maxlength="40"') +
+        area('descr', '어떤 모임인가요?', '예: 텃밭을 하거나 시작하려는 분들이 요령과 실패담을 나눕니다.', true, 200) +
+        area('talk', '나누고 싶은 이야기', '예: 올해 심은 것, 벌레 막는 법, 수확한 것 나누기', false, 300) +
+        pick('target', '함께할 분들의 연령대', ['40~50대', '50~60대', '60~70대', '운영자와 상의할게요']) +
+        pick('region', '모임을 열 지역', [...AREAS, FAR]) +
+        '<div data-far hidden>' + field('far', '어느 지역인가요?', '예: 인천 서구', true, 'maxlength="30" disabled') + '</div>' +
+        pick('place', '장소', [...PLACES.map((p) => p.name), '운영자와 상의할게요']) +
+        field('spot', '생각해 둔 장소', '예: 사우동 ○○카페', false, 'maxlength="60"') +
+        pickMany('slot', '열 수 있는 시간 (여러 개 고를 수 있습니다)', TIMES) +
+        field('when', '위에 없는 시간', '예: 평일 저녁 7시', false) +
+        area('career', '모임을 이끌거나 참석해 본 경험', '예: 동네 독서 모임을 1년 했습니다. 처음이셔도 괜찮습니다.', false, 200) +
+        field('name', '이름', '', true, 'maxlength="20" autocomplete="name"') +
+        field('phone', '연락받을 전화번호', '010-0000-0000', true, 'type="tel" maxlength="14" autocomplete="tel"') +
+        pick('age', '신청하시는 분의 연령대', ALL_AGES) +
+        '<div class="consent-box"><strong>모임을 여실 때 지킬 것</strong><ul>' +
+          '<li>물건 판매, 투자, 보험, 종교, 정치, 이성 소개가 목적인 모임은 열 수 없습니다.</li>' +
+          '<li>참가비는 모임마켓이 받습니다. 참가자에게 따로 돈을 받지 않습니다.</li>' +
+          '<li>참가자의 전화번호는 알려드리지 않습니다. 모임에서도 묻지 않습니다.</li>' +
+          '<li>검토한 뒤 내용을 고쳐서 올리거나, 올리지 않을 수 있습니다.</li></ul></div>' +
+        '<label class="check-row"><input type="checkbox" name="rules" required><span>[필수] 위 내용과 <a href="./rules.html" target="_blank" rel="noopener">모임 약속</a>을 지키겠습니다.</span></label>' +
+        '<div class="consent-box"><strong>개인정보 수집 안내</strong><ul>' +
+          '<li>항목: 이름, 전화번호, 연령대, 지역, 열 수 있는 시간, 모임 경험, 모임 내용</li><li>목적: 모임개설 검토와 연락</li>' +
+          '<li>보관: 올리지 않으면 검토가 끝난 날부터 30일, 올리면 모임이 끝난 날부터 30일. 날짜가 정해지지 않으면 신청한 날부터 6개월</li>' +
+          (DB ? '<li>보관 장소: 수파베이스(Supabase) 서버</li>' : '') +
+          '<li>동의하지 않을 수 있으며, 이 경우 신청이 어렵습니다.</li></ul><a href="./privacy.html" target="_blank" rel="noopener">개인정보처리방침 보기</a></div>' +
+        '<label class="check-row"><input type="checkbox" name="agree" required><span>[필수] 만 19세 이상이며, 개인정보 수집에 동의합니다.</span></label>' +
+        '<button type="submit" class="btn-primary btn-block">' + (DB ? '신청서 보내기' : '다음') + '</button>' +
+        (TEL ? '<p class="ask-line">문자 문의 <a href="sms:' + TEL + '">' + esc(PHONE) + '</a></p>' : '') +
+      '</form>', (root) => {
+      const form = root.querySelector('#host-form');
+      const $far = root.querySelector('[data-far]');
+      form.region.addEventListener('change', () => {
+        $far.hidden = form.region.value !== FAR;
+        form.far.disabled = $far.hidden;
+      });
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(form);
+        const get = (n) => fd.getAll(n).map((v) => v.toString().trim()).filter(Boolean).join(', ');
+        if (get('far')) fd.set('region', get('far'));
+        fd.delete('far');
+        if (!get('topic') || !get('descr') || !get('name') || !get('region')) return toast('빈칸을 채워 주세요.');
+        if (!checkPicks(root, get, true)) return;
+        if (!/^0\d{8,10}$/.test(digits(get('phone')))) return toast('전화번호를 다시 확인해 주세요.');
+        const text = ['[모임마켓 모임개설 신청]', ...lines.filter((r) => get(r[1])).map((r) => r[0] + ': ' + get(r[1])),
+          '만 19세 이상, 개인정보 수집과 모임 약속에 동의함'].join('\n');
+        if (!DB) return openSend(text);
+        const btn = form.querySelector('[type=submit]');
+        btn.disabled = true;
+        btn.textContent = '보내는 중입니다';
+        rpc('submit_application', { p: { ...Object.fromEntries([...fd.keys()].map((n) => [n, get(n)])), kind: 'open', agree: 'true', rules: 'true' } })
+          .then(() => openModal('<h3>신청서를 받았습니다</h3><p class="modal-sub">운영자가 검토하고 적어 주신 번호로 연락드립니다. 승인되면 사이트에 올려드립니다.</p>' +
+            '<button type="button" class="btn-primary btn-block" data-close>확인</button>'))
+          .catch(() => openSend(text, true));
+      });
+    });
+  }
+
   // 모집 중인 모임이 여럿이면 먼저 고르게 합니다
   function openChoose(open) {
     openModal('<h3>어느 모임에 신청하시겠어요?</h3>' + open.map((ev) =>
@@ -611,7 +678,7 @@
     const el = e.target.closest('[data-apply]');
     if (!el) return;
     e.preventDefault();
-    ready.then(() => openApply(el.dataset.apply, el.dataset.topic || ''));
+    ready.then(() => (el.dataset.apply === 'open' ? openHost() : openApply(el.dataset.apply, el.dataset.topic || '')));
   });
 
   // ──────────────────────────────────────────────

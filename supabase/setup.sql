@@ -20,7 +20,7 @@ $$ select exists (select 1 from public.admins where user_id = auth.uid()) $$;
 create table if not exists public.applications (
   id          uuid primary key default gen_random_uuid(),
   created_at  timestamptz not null default now(),
-  kind        text not null check (kind in ('meet','interest','suggest','lead','partner')),
+  kind        text not null check (kind in ('meet','interest','suggest','lead','partner','open')),
   event_key   text,
   topic       text,
   name        text not null,
@@ -47,6 +47,10 @@ alter table public.applications add column if not exists avoid text;   -- 예전
 alter table public.applications add column if not exists place text;   -- 원하는 장소
 create index if not exists applications_phone_idx on public.applications (phone, created_at);
 create index if not exists applications_event_idx on public.applications (event_key) where kind = 'meet';
+
+-- 모임개설 신청(open)을 받기 전에 설치한 경우
+alter table public.applications drop constraint if exists applications_kind_check;
+alter table public.applications add constraint applications_kind_check check (kind in ('meet','interest','suggest','lead','partner','open'));
 
 -- 보관 기간: 개인정보처리방침 3번과 같습니다
 create or replace function public.set_delete_after() returns trigger
@@ -136,7 +140,7 @@ declare
   pn text := coalesce(p->>'pin', '');
   nid uuid;
 begin
-  if k is null or k not in ('meet','interest','suggest','lead','partner') then raise exception 'invalid'; end if;
+  if k is null or k not in ('meet','interest','suggest','lead','partner','open') then raise exception 'invalid'; end if;
   if length(p::text) > 3000 then raise exception 'invalid'; end if;
   if (p->>'agree') is distinct from 'true' then raise exception 'invalid'; end if;
   if nm = '' or length(nm) > 20 or ph !~ '^0\d{8,10}$' then raise exception 'invalid'; end if;
@@ -145,6 +149,9 @@ begin
       or coalesce(p->>'event_key','') = '' or (p->>'rules') is distinct from 'true') then raise exception 'invalid'; end if;
   if pn <> '' and pn !~ '^\d{4}$' then raise exception 'invalid'; end if;
   if k = 'partner' and (btrim(coalesce(p->>'shop','')) = '' or btrim(coalesce(p->>'area','')) = '') then raise exception 'invalid'; end if;
+
+  if k = 'open' and (btrim(coalesce(p->>'topic','')) = '' or btrim(coalesce(p->>'descr','')) = '' or btrim(coalesce(p->>'region','')) = ''
+      or (p->>'rules') is distinct from 'true') then raise exception 'invalid'; end if;
 
   -- 장난 신청 막기: 넘으면 화면이 문자 신청으로 안내합니다
   if (select count(*) from public.applications where phone = ph and created_at > now() - interval '1 day') >= 5
@@ -161,14 +168,17 @@ begin
     left(p->>'job', 40), left(p->>'when', 60),
     case when k = 'partner' then jsonb_build_object(
       '매장', left(p->>'shop', 60), '주소', left(p->>'area', 80), '방 크기', left(p->>'room', 60),
-      '방 요금', left(p->>'fee', 60), '유리창', left(p->>'window', 10)) end)
+      '방 요금', left(p->>'fee', 60), '유리창', left(p->>'window', 10))
+    when k = 'open' then jsonb_build_object(
+      '소개', left(p->>'descr', 200), '나눌 이야기', left(p->>'talk', 300), '함께할 연령대', left(p->>'target', 20),
+      '생각해 둔 장소', left(p->>'spot', 60), '경험', left(p->>'career', 200)) end)
   returning id into nid;
   if pn <> '' then
     insert into public.application_pins values (nid, extensions.crypt(pn, extensions.gen_salt('bf', 8)));
   end if;
 
   -- 휴대전화 알림: 이름과 번호는 보내지 않습니다. 알림이 실패해도 신청은 저장됩니다
-  perform public.send_alert('새 신청이 들어왔습니다. 관리자 화면을 확인하세요.');
+  perform public.send_alert(case when k = 'open' then '모임개설 신청이 들어왔습니다. 관리자 화면을 확인하세요.' else '새 신청이 들어왔습니다. 관리자 화면을 확인하세요.' end);
   return 'ok';
 end $$;
 

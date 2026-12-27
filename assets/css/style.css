@@ -1406,3 +1406,14 @@ h3:focus, .life-result:focus { outline: none; }
 .pt.is-bad > span::before { content: '–'; color: #A3421B; }
 .place-pick label.life-opt { align-items: flex-start; }
 .place-pick .pt { margin-top: 8px; }
+
+/* 휴대전화 추가 + 모임개설 창구 */
+.cta-two { display: grid; grid-template-columns: 1.3fr 1fr; gap: 36px; align-items: center; }
+.cta-two:has(> [data-install-box][hidden]) { grid-template-columns: 1fr; }
+.open-box { position: relative; background: white; color: var(--c-soil); border-radius: 36px; padding: 32px 28px; text-align: center; }
+.lead-cta-card .open-box h2 { font-size: clamp(1.4rem, 2.6vw, 1.8rem); margin: 0 0 12px; word-break: keep-all; }
+.lead-cta-card .open-box p { max-width: none; margin: 0 0 20px; font-size: 1.05rem; line-height: 1.7; opacity: 1; text-align: left; word-break: keep-all; }
+.open-btn { width: 100%; min-height: 54px; padding: 12px 20px; border: 2px solid var(--c-soil); border-radius: 999px; background: #FFD42A; color: var(--c-soil); font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+.open-btn:hover { background: #FFC400; }
+textarea.field { min-height: 96px; line-height: 1.6; resize: vertical; }
+@media (max-width: 800px) { .cta-two { grid-template-columns: 1fr; gap: 28px; } .open-box { border-radius: 28px; padding: 28px 22px; } }
