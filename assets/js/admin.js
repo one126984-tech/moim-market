@@ -194,7 +194,7 @@
     '<div class="adm-row"><label>연령대<select name="ages">' + opts([...new Set([m.ages, ...AGES.map(ageName)])].map((a) => [a, a]), m.ages) + '</select></label>' +
     '<label>가장 이른 출생연도<input name="born_from" type="number" required min="1920" max="2010" value="' + m.born_from + '"></label>' +
     '<label>가장 늦은 출생연도<input name="born_to" type="number" required min="1920" max="2010" value="' + m.born_to + '"></label></div>' +
-    '<label>장소<select name="place">' + opts([['미정', '미정 (신청할 때 원하는 장소를 고릅니다)'], ['카페', '카페 (4~6명)'], ['대관모임공간', '대관모임공간 (4~10명)']], m.place) + '</select></label>' +
+    '<label>장소<select name="place">' + opts([['미정', '미정 (신청할 때 원하는 장소를 고릅니다)'], ['카페', '카페 (4~6명)'], ['대관모임공간', '대관모임공간 (6~10명)']], m.place) + '</select></label>' +
     '<div class="adm-row"><label>날짜<input name="meet_date" type="date" value="' + esc(m.meet_date) + '"></label>' +
     '<label>시작 시간<input name="start_time" type="time" step="600" value="' + esc((m.start_time || '').slice(0, 5)) + '"></label></div>' +
     '<p class="adm-sub">날짜와 시간을 비워 두면 신청할 때 참석 가능한 시간을 고르게 합니다. 끝나는 시간은 90분 뒤로 나옵니다. 가게 이름과 주소는 적지 마세요.</p>' +
