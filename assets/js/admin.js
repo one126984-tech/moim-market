@@ -17,7 +17,7 @@
     interest: { label: '관심 등록', status: { 접수: '새 신청', 확인: '확인함', 취소: '취소' } },
     suggest:  { label: '주제 제안', status: { 접수: '새 신청', 확인: '확인함', 취소: '취소' } },
     lead:     { label: '진행자 문의', status: { 접수: '새 신청', 확인: '확인함', 완료: '처리 끝' } },
-    partner:  { label: '제휴 노래방', status: { 접수: '새 신청', 확인: '제휴 중', 취소: '제휴 안 함·끝' } }
+    partner:  { label: '제휴 매장', status: { 접수: '새 신청', 확인: '제휴 중', 취소: '제휴 안 함·끝' } }
   };
   let token = null;      // 로그인 정보는 이 화면을 닫으면 사라집니다
   let tab = 'meet';
@@ -94,7 +94,7 @@
     const k = KINDS[a.kind];
     const pay = pays.filter((p) => p.application_id === a.id);
     const open = pay.find((p) => !p.refunded_on);
-    const facts = [a.born ? a.born + '년생' : a.age_group, a.gender, a.job, a.region, a.slot, a.avoid ? '피하고 싶은 장소: ' + a.avoid : '', a.free_time]
+    const facts = [a.born ? a.born + '년생' : a.age_group, a.gender, a.job, a.region, a.slot, a.place ? '원하는 장소: ' + a.place : '', a.free_time]
       .concat(Object.entries(a.shop || {}).filter((r) => r[1]).map((r) => r[0] + ': ' + r[1])).filter(Boolean);
     return '<article class="adm-card" data-id="' + a.id + '">' +
       '<h2>' + esc(a.name) + ' ' + (a.status === '접수' ? '<span class="adm-new">새 신청</span>' : '') + (a.self_note ? ' <span class="adm-self' + (refundAsked(a) ? ' is-hot' : '') + '">' + esc(a.self_note) + ' ' + new Date(a.self_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }) + '</span>' : '') + '</h2>' +
@@ -123,10 +123,11 @@
     const fresh = (k) => rows.filter((r) => r.kind === k && (r.status === '접수' || refundAsked(r))).length;
     const events = {};
     if (tab === 'meet') list.filter((r) => r.status === '확인' || r.status === '입금').forEach((r) => {
-      const e = events[r.event_key] = events[r.event_key] || { topic: r.topic, 남자: 0, 여자: 0, 입금: 0, times: {} };
+      const e = events[r.event_key] = events[r.event_key] || { topic: r.topic, 남자: 0, 여자: 0, 입금: 0, times: {}, places: {} };
       e[r.gender] += 1;
       if (r.status === '입금') e.입금 += 1;
       (r.slot || '').split(', ').filter(Boolean).forEach((t) => { e.times[t] = (e.times[t] || 0) + 1; });
+      if (r.place) e.places[r.place] = (e.places[r.place] || 0) + 1;
     });
     $app.innerHTML =
       '<div class="adm-top"><h1>모임마켓 관리자</h1><button type="button" class="adm-btn" data-do="out">로그아웃</button></div>' +
@@ -137,7 +138,7 @@
         '<button type="button" data-tab="set" aria-pressed="' + (tab === 'set') + '">알림</button></div>' +
       Object.entries(events).map(([k, e]) => '<div class="adm-card"><strong>' + esc(e.topic) + '</strong> <span class="adm-sub">' + esc(k) + '</span>' +
         '<p>확인한 신청 ' + (e.남자 + e.여자) + '명 (남자 ' + e.남자 + ', 여자 ' + e.여자 + '), 입금 ' + e.입금 + '명</p>' +
-        (Object.keys(e.times).length ? '<p>고른 시간: ' + Object.entries(e.times).sort((x, y) => y[1] - x[1]).map((t) => esc(t[0]) + ' ' + t[1] + '명').join(', ') + '</p>' : '') + '</div>').join('') +
+        [['고른 시간', e.times], ['원하는 장소', e.places]].map(([t, n]) => (Object.keys(n).length ? '<p>' + t + ': ' + Object.entries(n).sort((x, y) => y[1] - x[1]).map((v) => esc(v[0]) + ' ' + v[1] + '명').join(', ') + '</p>' : '')).join('') + '</div>').join('') +
       (tab === 'meet' ? '<p class="adm-sub">신청하신 분께 확인한 뒤 ‘확인함’으로 바꾸면 사이트의 모집 인원에 들어갑니다. 사이트에는 3명부터 나옵니다.</p>' : '') +
       (tab === 'set' ? settingsForm() : tab === 'stat' ? statList() : tab === 'money' ? moneyList() : list.length ? list.map(card).join('') : '<p class="adm-card">아직 신청이 없습니다.</p>');
     if (tab === 'set') api('/rest/v1/settings?select=alert_topic').then((s) => {
@@ -164,7 +165,7 @@
     return '<p class="adm-sub">취소한 분을 뺀 신청 ' + all.length + '명 (참가 신청 ' + meet.length + ', 관심 등록·주제 제안 ' + (all.length - meet.length) + '). 보관 기간이 지나 지워진 신청은 세지 않습니다.</p>' +
       box('시간별 (여러 개 고름)', all, many('slot')) +
       box('지역별', all, (r) => r.region) +
-      box('피하고 싶은 장소', all, many('avoid')) +
+      box('원하는 장소', all, (r) => r.place) +
       box('성별 (참가 신청)', meet, (r) => r.gender) +
       box('출생연도별', all, (r) => (r.born ? Math.floor(r.born / 5) * 5 + '~' + (Math.floor(r.born / 5) * 5 + 4) + '년생' : r.age_group)) +
       box('주제별', all, (r) => r.topic) +

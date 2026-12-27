@@ -43,7 +43,8 @@ create table if not exists public.applications (
 );
 -- 예전 파일로 설치한 경우에도 새 칸을 더합니다
 alter table public.applications add column if not exists region text;
-alter table public.applications add column if not exists avoid text;
+alter table public.applications add column if not exists avoid text;   -- 예전 화면에서 쓰던 칸
+alter table public.applications add column if not exists place text;   -- 원하는 장소
 create index if not exists applications_phone_idx on public.applications (phone, created_at);
 create index if not exists applications_event_idx on public.applications (event_key) where kind = 'meet';
 
@@ -151,12 +152,12 @@ begin
   then raise exception 'limit'; end if;
 
   insert into public.applications
-    (kind, event_key, topic, name, phone, born, age_group, gender, region, slot, avoid, job, free_time, shop)
+    (kind, event_key, topic, name, phone, born, age_group, gender, region, slot, avoid, place, job, free_time, shop)
   values (k,
     case when k = 'meet' then left(p->>'event_key', 40) end,
     left(p->>'topic', 80), nm, ph, bn, left(p->>'age', 20),
     case when k = 'meet' then p->>'gender' end,
-    left(p->>'region', 30), left(p->>'slot', 120), left(p->>'avoid', 60),
+    left(p->>'region', 30), left(p->>'slot', 120), left(p->>'avoid', 60), left(p->>'place', 20),
     left(p->>'job', 40), left(p->>'when', 60),
     case when k = 'partner' then jsonb_build_object(
       '매장', left(p->>'shop', 60), '주소', left(p->>'area', 80), '방 크기', left(p->>'room', 60),
@@ -265,7 +266,7 @@ begin
   return jsonb_build_object('status', 'ok', 'items', (
     select coalesce(jsonb_agg(jsonb_build_object(
       'id', a.id, 'kind', a.kind, 'event_key', a.event_key, 'topic', a.topic, 'name', left(a.name, 1) || '**',
-      'region', a.region, 'slot', a.slot, 'avoid', a.avoid, 'free_time', a.free_time, 'status', a.status,
+      'region', a.region, 'slot', a.slot, 'avoid', a.avoid, 'place', a.place, 'free_time', a.free_time, 'status', a.status,
       'meet_date', a.meet_date, 'self_note', a.self_note,
       'applied_on', (a.created_at at time zone 'Asia/Seoul')::date,
       'today', public.kr_today()) order by a.created_at desc), '[]'::jsonb)
@@ -292,6 +293,7 @@ begin
     if a.status not in ('접수','확인') then return jsonb_build_object('status', 'closed'); end if;
     if btrim(coalesce(p->>'slot','') || coalesce(p->>'when','')) = '' then return jsonb_build_object('status', 'closed'); end if;
     update public.applications set slot = left(p->>'slot', 120), avoid = nullif(left(p->>'avoid', 60), ''),
+      place = coalesce(nullif(left(p->>'place', 20), ''), place),
       free_time = left(p->>'when', 60), self_note = '본인이 변경함', self_at = now() where id = a.id;
     r := 'changed';
   elsif p_action = 'cancel' then

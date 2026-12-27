@@ -785,7 +785,7 @@ body {
 .review-stars { color: var(--c-honey-deep); margin-left: auto; font-size: 0.8rem; }
 
 /* ════════════════════════════════════════════════════════════════
- * 진행자·노래방 사장님 안내
+ * 진행자 안내
  * ════════════════════════════════════════════════════════════════ */
 #lead-cta {
   background: var(--c-cream);
@@ -1211,7 +1211,7 @@ h3:focus, .life-result:focus { outline: none; }
 }
 
 /* ════════════════════════════════════════════════════════════════
- * 추가: 모임 상세 · 노래방 사장님 · 모임 약속
+ * 추가: 모임 상세 · 모임 약속
  * ════════════════════════════════════════════════════════════════ */
 [data-tel], .nowrap { white-space: nowrap; }
 .notice-bar a { color: inherit; font-weight: 700; white-space: nowrap; }
@@ -1243,7 +1243,7 @@ h3:focus, .life-result:focus { outline: none; }
 .text-btn { background: none; border: none; padding: 10px 0; min-height: 44px; color: var(--c-sunset-ink); font-size: 0.95rem; font-weight: 600; text-decoration: underline; cursor: pointer; text-align: left; }
 .check-row a { color: var(--c-sunset-ink); font-weight: 600; }
 
-/* 왜 노래방인가 */
+/* 이유 안내 카드 */
 #why { background: var(--c-peach); }
 .why-lead { font-size: 1.1rem; color: var(--c-soil); max-width: 720px; }
 .why-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
@@ -1252,7 +1252,7 @@ h3:focus, .life-result:focus { outline: none; }
 .why-item h3 { font-family: 'Gowun Batang', serif; font-size: 1.25rem; line-height: 1.4; margin: 0 0 6px; }
 .why-item p { margin: 0; color: var(--c-soil-soft); }
 
-/* 입금·환불 안내, 제휴 노래방 목록 */
+/* 입금·환불 안내 */
 .refund-note { margin: 32px 0 0; background: white; border: 2px solid var(--c-pine); border-radius: 16px; padding: 16px 20px; }
 .refund-box { background: var(--c-pine-mist); border-radius: 20px; padding: 24px; margin-top: 24px; }
 .refund-box h2 { font-size: 1.2rem; margin: 0 0 10px; }
@@ -1387,19 +1387,8 @@ h3:focus, .life-result:focus { outline: none; }
 .ask-line { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--c-line); text-align: center; }
 .ask-line a { color: var(--c-pine); font-weight: 700; white-space: nowrap; }
 
-/* 신청 창: 피하고 싶은 장소 */
+
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.yes-no { display: flex; flex-wrap: wrap; gap: 0 10px; }
-.yes-no legend { width: 100%; }
-.yes-no label.life-opt { flex: 1 1 130px; }
-.avoid-pick { margin: 0 0 18px; padding: 16px; border: 2px solid #B3261E; border-radius: 16px; background: #FDECEA; }
-.avoid-title { margin: 0; font-size: 1.25rem; font-weight: 700; color: #B3261E; }
-.avoid-sub { margin: 4px 0 12px; color: var(--c-soil); }
-.avoid-pick .field-group { margin: 0; }
-.avoid-pick label.life-opt:last-child { margin-bottom: 0; }
-.avoid-pick .life-opt:has(input:checked) { border-color: #B3261E; background: #F9D3CF; }
-.avoid-pick .life-opt:has(input:checked) span::after { content: ' 빼 주세요'; color: #B3261E; }
-.avoid-pick .life-opt input { accent-color: #B3261E; }
 
 /* 나의 신청 */
 .my-hello { font-size: 1.1rem; margin: 0 0 16px; }
@@ -1409,3 +1398,15 @@ h3:focus, .life-result:focus { outline: none; }
 .my-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .my-actions .btn-secondary { flex: 1 1 200px; }
 .btn-secondary.is-danger { color: #B3261E; border-color: #B3261E; }
+
+/* 장소의 좋은 점과 아쉬운 점 */
+.pt { display: block; margin-top: 12px; font-weight: 400; color: var(--c-soil); word-break: keep-all; }
+.pt b { display: block; font-weight: 700; }
+.pt.is-good b { color: var(--c-pine); }
+.pt.is-bad b { color: #A3421B; }
+.pt > span { display: block; position: relative; padding-left: 1.4em; margin-top: 4px; line-height: 1.6; }
+.pt > span::before { position: absolute; left: 0; font-weight: 700; }
+.pt.is-good > span::before { content: '✓'; color: var(--c-pine); }
+.pt.is-bad > span::before { content: '–'; color: #A3421B; }
+.place-pick label.life-opt { align-items: flex-start; }
+.place-pick .pt { margin-top: 8px; }
