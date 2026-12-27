@@ -216,7 +216,7 @@
   const placeBlock = (now) => '<fieldset class="field-group multi place-pick"><legend>원하는 장소</legend>' +
     [...PLACES, { name: ANY }].map((p) => '<label class="life-opt"><input type="radio" name="place" value="' + esc(p.name) + '" required' + (p.name === now ? ' checked' : '') + '>' +
       '<span><strong>' + esc((p.emoji ? p.emoji + ' ' : '') + p.name) + '</strong>' + (p.good ? points(p) : '') + '</span></label>').join('') + '</fieldset>' +
-    '<p class="field-help">많이 고르신 곳으로 정합니다. 7명부터는 파티룸에서 모입니다. 정해진 장소가 마음에 들지 않으시면 입금하지 않으셔도 됩니다.</p>';
+    '<p class="field-help">많이 고르신 곳으로 정합니다. 7명부터는 대관모임공간에서 모입니다. 정해진 장소가 마음에 들지 않으시면 입금하지 않으셔도 됩니다.</p>';
   // 시간을 빠뜨리지 않았는지 봅니다. 문제가 없으면 true
   function checkPicks(root, get, askTime) {
     if (askTime && !get('slot') && !get('when')) {
@@ -506,7 +506,7 @@
           ? '<li>‘열리면 연락받기’로 희망한다고 알려 주세요. 돈을 내지 않으며, 신청이 확정된 것도 아닙니다.</li>' +
             '<li>같은 지역과 시간에 희망하시는 분이 모이면 참가하실지 문자로 여쭙니다.</li>'
           : '<li>' + (DB ? '신청 창에 적어 보냅니다.' : '신청 문자를 보냅니다.') + ' 이때는 돈을 내지 않습니다.</li>') +
-        (ev.askPlace ? '<li>같은 시간에 4명 이상 모이면 신청할 때 고르신 장소를 모아 많은 쪽으로 정합니다. 7명부터는 파티룸에서 모입니다.</li>' : '') +
+        (ev.askPlace ? '<li>같은 시간에 4명 이상 모이면 신청할 때 고르신 장소를 모아 많은 쪽으로 정합니다. 7명부터는 대관모임공간에서 모입니다.</li>' : '') +
         '<li>날짜와 장소가 정해지면 참석하실지 여쭙고 입금 계좌를 문자로 알려드립니다.' + (PHONE ? ' 계좌 문자는 <span class="nowrap">' + esc(PHONE) + '</span>에서만 보냅니다.' : '') + '</li>' +
         '<li>입금이 확인되면 ' + esc(place) + '의 정확한 이름과 주소를 문자로 보내드립니다.</li>' +
         '<li>당일 ' + (ev.meetAt ? esc(ev.meetAt) + '.' : '문자로 알려드린 곳에서 만납니다.') + '</li>' +
