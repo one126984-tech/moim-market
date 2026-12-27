@@ -391,7 +391,7 @@
     const lines = [['주제', 'topic'], ['소개', 'descr'], ['나눌 이야기', 'talk'], ['연령대', 'target'], ['지역', 'region'], ['장소', 'place'], ['생각해 둔 장소', 'spot'],
       ['열 수 있는 시간', 'slot'], ['다른 시간', 'when'], ['경험', 'career'], ['이름', 'name'], ['전화', 'phone'], ['신청하시는 분 연령대', 'age']];
     openModal('<h3>모임개설 신청</h3>' +
-      '<p class="modal-sub">적어 주신 내용을 운영자가 검토하고 연락드립니다. 승인되면 사이트에 올려드립니다.</p>' +
+      '<p class="modal-sub">적어 주신 내용을 운영자가 검토하고 연락드립니다. 승인되면 사이트에 올려드립니다. <strong>모임을 여시는 분은 참가비가 없습니다.</strong></p>' +
       '<form id="host-form">' +
         field('topic', '모임 주제', '예: 텃밭 가꾸는 이야기', true, 'maxlength="40"') +
         area('descr', '어떤 모임인가요?', '예: 텃밭을 하거나 시작하려는 분들이 요령과 실패담을 나눕니다.', true, 200) +
@@ -409,7 +409,7 @@
         pick('age', '신청하시는 분의 연령대', ALL_AGES) +
         '<div class="consent-box"><strong>모임을 여실 때 지킬 것</strong><ul>' +
           '<li>물건 판매, 투자, 보험, 종교, 정치, 이성 소개가 목적인 모임은 열 수 없습니다.</li>' +
-          '<li>참가비는 모임마켓이 받습니다. 참가자에게 따로 돈을 받지 않습니다.</li>' +
+          '<li>참가자의 참가비는 모임마켓이 받습니다. 참가자에게 따로 돈을 받지 않습니다.</li>' +
           '<li>참가자의 전화번호는 알려드리지 않습니다. 모임에서도 묻지 않습니다.</li>' +
           '<li>검토한 뒤 내용을 고쳐서 올리거나, 올리지 않을 수 있습니다.</li></ul></div>' +
         '<label class="check-row"><input type="checkbox" name="rules" required><span>[필수] 위 내용과 <a href="./rules.html" target="_blank" rel="noopener">모임 약속</a>을 지키겠습니다.</span></label>' +

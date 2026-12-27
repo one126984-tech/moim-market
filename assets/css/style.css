@@ -1417,3 +1417,4 @@ h3:focus, .life-result:focus { outline: none; }
 .open-btn:hover { background: #FFC400; }
 textarea.field { min-height: 96px; line-height: 1.6; resize: vertical; }
 @media (max-width: 800px) { .cta-two { grid-template-columns: 1fr; gap: 28px; } .open-box { border-radius: 28px; padding: 28px 22px; } }
+.open-free { display: block; margin-top: 8px; color: var(--c-sunset-deep); }
