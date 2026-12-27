@@ -23,6 +23,8 @@
   let tab = 'meet';
   let rows = [];
   let pays = [];
+  let meets = [];        // 개설한 모임
+  let editing = null;    // 고치는 중인 모임. 새 모임이면 id 가 없습니다
   let msgTimer;
 
   function say(text) {
@@ -82,9 +84,10 @@
   }
 
   async function load() {
-    [rows, pays] = await Promise.all([
+    [rows, pays, meets] = await Promise.all([
       api('/rest/v1/applications?select=*&order=created_at.desc&limit=1000'),
-      api('/rest/v1/payments?select=*&order=paid_on.desc&limit=1000')
+      api('/rest/v1/payments?select=*&order=paid_on.desc&limit=1000'),
+      api('/rest/v1/meetings?select=*&order=sort.asc,created_at.desc')
     ]);
     draw();
   }
@@ -133,6 +136,7 @@
       '<div class="adm-top"><h1>모임마켓 관리자</h1><button type="button" class="adm-btn" data-do="out">로그아웃</button></div>' +
       '<div class="adm-tabs">' + Object.entries(KINDS).map(([k, v]) =>
         '<button type="button" data-tab="' + k + '" aria-pressed="' + (k === tab) + '">' + v.label + (fresh(k) ? ' (새 ' + fresh(k) + ')' : '') + '</button>').join('') +
+        '<button type="button" data-tab="open" aria-pressed="' + (tab === 'open') + '">모임 개설</button>' +
         '<button type="button" data-tab="money" aria-pressed="' + (tab === 'money') + '">입금 장부</button>' +
         '<button type="button" data-tab="stat" aria-pressed="' + (tab === 'stat') + '">통계</button>' +
         '<button type="button" data-tab="set" aria-pressed="' + (tab === 'set') + '">알림</button></div>' +
@@ -140,11 +144,88 @@
         '<p>확인한 신청 ' + (e.남자 + e.여자) + '명 (남자 ' + e.남자 + ', 여자 ' + e.여자 + '), 입금 ' + e.입금 + '명</p>' +
         [['고른 시간', e.times], ['원하는 장소', e.places]].map(([t, n]) => (Object.keys(n).length ? '<p>' + t + ': ' + Object.entries(n).sort((x, y) => y[1] - x[1]).map((v) => esc(v[0]) + ' ' + v[1] + '명').join(', ') + '</p>' : '')).join('') + '</div>').join('') +
       (tab === 'meet' ? '<p class="adm-sub">신청하신 분께 확인한 뒤 ‘확인함’으로 바꾸면 사이트의 모집 인원에 들어갑니다. 사이트에는 3명부터 나옵니다.</p>' : '') +
-      (tab === 'set' ? settingsForm() : tab === 'stat' ? statList() : tab === 'money' ? moneyList() : list.length ? list.map(card).join('') : '<p class="adm-card">아직 신청이 없습니다.</p>');
+      (tab === 'set' ? settingsForm() : tab === 'open' ? (editing ? meetForm(editing) : meetList()) : tab === 'stat' ? statList() : tab === 'money' ? moneyList() : list.length ? list.map(card).join('') : '<p class="adm-card">아직 신청이 없습니다.</p>');
+    if (tab === 'open' && editing) bindMeetForm();
     if (tab === 'set') api('/rest/v1/settings?select=alert_topic').then((s) => {
       const el = $app.querySelector('[name=alert]');
       if (el && s[0]) el.value = s[0].alert_topic || '';
     }).catch(() => say('알림 설정을 불러오지 못했습니다.'));
+  }
+
+  // 모임 개설
+  const MSTATE = { 모집: '모집 중', 희망자: '희망자 접수', 마감: '마감', 숨김: '숨김' };
+  const EMOJI = ['🌿', '🏠', '🤲', '🧰', '🎈', '🌱', '📚', '🎵', '🥾', '🍳', '🎨', '📷', '🧶', '💬', '☕️', '🌻'];
+  const AGES = [[40, 50], [50, 60], [60, 70]];
+  const ageName = (a) => a[0] + '~' + a[1] + '대';
+  // 연말에는 다음 해를 기준으로 출생연도를 계산합니다
+  const baseYear = () => +today().slice(0, 4) + (today().slice(5, 7) === '12' ? 1 : 0);
+  const bornOf = (a) => [baseYear() - a[1] - 10, baseYear() - a[0]];
+  const talkText = (t) => (t || []).map((g) => g.title + (g.items.length ? ': ' + g.items.join(' / ') : '')).join('\n');
+  const talkList = (s) => s.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    const i = l.indexOf(':');
+    return i < 0 ? { title: l, items: [] } : { title: l.slice(0, i).trim(), items: l.slice(i + 1).split('/').map((x) => x.trim()).filter(Boolean) };
+  });
+  const newMeet = () => ({ status: '모집', emoji: '💬', title: '', descr: '', area: '김포', ages: '50~60대', born_from: bornOf([50, 60])[0], born_to: bornOf([50, 60])[1],
+    place: '미정', meet_date: '', start_time: '', talk: [], notes: [], ask_job: false });
+  const meetList = () => '<div class="adm-card"><h2>모임 개설</h2><p>새 모임을 열거나, 이미 연 모임의 날짜와 장소를 고칩니다. 저장하면 사이트에 바로 나옵니다.</p>' +
+    '<div class="adm-row"><button type="button" class="adm-btn main" data-do="mnew">+ 새 모임 열기</button></div></div>' +
+    meets.map((m) => {
+      const n = rows.filter((r) => r.event_key === m.key && r.status !== '취소').length;
+      return '<article class="adm-card"><p><span class="adm-self">' + MSTATE[m.status] + '</span></p><h2>' + esc(m.emoji) + ' ' + (m.status === '희망자' ? '' : '[' + esc(m.area) + '] ') + esc(m.title) + '</h2>' +
+        '<p>' + esc(m.descr) + '</p><p class="adm-sub">' + esc(m.ages) + ' · 장소 ' + esc(m.place) + ' · ' + (m.meet_date ? esc(m.meet_date) + ' ' + esc((m.start_time || '').slice(0, 5)) : '날짜 미정') +
+        ' · 참가 신청 ' + n + '명</p><div class="adm-row">' +
+        '<button type="button" class="adm-btn main" data-do="medit" data-m="' + m.id + '">고치기</button>' +
+        '<button type="button" class="adm-btn" data-do="mcopy" data-m="' + m.id + '">복사해서 새로 열기</button>' +
+        (m.status === '숨김' ? '' : '<a class="adm-btn" target="_blank" rel="noopener" href="./meeting.html?m=' + encodeURIComponent(m.key) + '">사이트에서 보기</a>') + '</div></article>';
+    }).join('');
+  const opts = (list, now) => list.map(([v, t]) => '<option value="' + esc(v) + '"' + (v === now ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
+  const meetForm = (m) => '<form class="adm-card adm-meet" data-form="meet"><h2>' + (m.id ? '모임 고치기' : '새 모임 열기') + '</h2>' +
+    '<label>상태<select name="status">' + opts([['모집', '모집 중 (참가 신청을 받습니다)'], ['희망자', '희망자 접수 (관심 있는 분만 받습니다)'], ['마감', '마감'], ['숨김', '숨김 (사이트에 나오지 않습니다)']], m.status) + '</select></label>' +
+    '<label>주제<input name="title" required maxlength="40" placeholder="예: 혼자 사는 이야기" value="' + esc(m.title) + '"></label>' +
+    '<label>소개 한두 문장<textarea name="descr" required maxlength="200" rows="3" placeholder="예: 혼자 지내며 좋은 점과 불편한 점, 살림 요령을 나눕니다.">' + esc(m.descr) + '</textarea></label>' +
+    '<div class="adm-row"><label>그림<select name="emoji">' + opts([...new Set([m.emoji, ...EMOJI])].map((e) => [e, e]), m.emoji) + '</select></label>' +
+    '<label class="wide">지역<input name="area" required maxlength="20" value="' + esc(m.area) + '"></label></div>' +
+    '<div class="adm-row"><label>연령대<select name="ages">' + opts([...new Set([m.ages, ...AGES.map(ageName)])].map((a) => [a, a]), m.ages) + '</select></label>' +
+    '<label>가장 이른 출생연도<input name="born_from" type="number" required min="1920" max="2010" value="' + m.born_from + '"></label>' +
+    '<label>가장 늦은 출생연도<input name="born_to" type="number" required min="1920" max="2010" value="' + m.born_to + '"></label></div>' +
+    '<label>장소<select name="place">' + opts([['미정', '미정 (신청할 때 원하는 장소를 고릅니다)'], ['카페', '카페 (4~6명)'], ['대관모임공간', '대관모임공간 (4~10명)']], m.place) + '</select></label>' +
+    '<div class="adm-row"><label>날짜<input name="meet_date" type="date" value="' + esc(m.meet_date) + '"></label>' +
+    '<label>시작 시간<input name="start_time" type="time" step="600" value="' + esc((m.start_time || '').slice(0, 5)) + '"></label></div>' +
+    '<p class="adm-sub">날짜와 시간을 비워 두면 신청할 때 참석 가능한 시간을 고르게 합니다. 끝나는 시간은 90분 뒤로 나옵니다. 가게 이름과 주소는 적지 마세요.</p>' +
+    '<label>나눌 이야기 (한 줄에 하나, 선택)<textarea name="talk" rows="4" maxlength="800" placeholder="밥과 살림: 혼자 먹는 밥 / 간단한 반찬과 장보기">' + esc(talkText(m.talk)) + '</textarea></label>' +
+    '<label>이 모임에서 꼭 지킬 것 (한 줄에 하나, 선택)<textarea name="notes" rows="3" maxlength="600">' + esc((m.notes || []).join('\n')) + '</textarea></label>' +
+    '<label class="adm-check"><input type="checkbox" name="ask_job"' + (m.ask_job ? ' checked' : '') + '> 희망자를 받을 때 하시는 일을 묻기 (같은 업종 모임)</label>' +
+    '<div class="adm-row"><button class="adm-btn main">저장하기</button><button type="button" class="adm-btn" data-do="mback">그만두기</button></div></form>';
+  function bindMeetForm() {
+    const f = $app.querySelector('[data-form=meet]');
+    f.ages.addEventListener('change', () => {
+      const a = AGES.find((x) => ageName(x) === f.ages.value);
+      if (a) [f.born_from.value, f.born_to.value] = bornOf(a);
+    });
+  }
+  async function saveMeet(form) {
+    const f = new FormData(form);
+    const v = (n) => (f.get(n) || '').trim();
+    if (!v('title') || !v('descr') || !v('area')) return say('주제, 소개, 지역을 적어 주세요.');
+    if (!v('meet_date') !== !v('start_time')) return say('날짜와 시작 시간은 함께 적거나 함께 비워 주세요.');
+    if (v('meet_date') && v('status') === '모집' && v('meet_date') < today()) return say('이미 지난 날짜입니다. 날짜를 확인해 주세요.');
+    if (+v('born_from') > +v('born_to')) return say('출생연도의 앞뒤가 바뀌었습니다.');
+    const body = { status: v('status'), title: v('title'), descr: v('descr'), emoji: v('emoji'), area: v('area'), ages: v('ages'), born_from: +v('born_from'), born_to: +v('born_to'),
+      place: v('place'), meet_date: v('meet_date') || null, start_time: v('start_time') || null, talk: talkList(v('talk')),
+      notes: v('notes').split('\n').map((l) => l.trim()).filter(Boolean), ask_job: f.get('ask_job') === 'on' };
+    const btn = form.querySelector('.main');
+    btn.disabled = true;
+    try {
+      const res = await api('/rest/v1/meetings' + (editing.id ? '?id=eq.' + editing.id : ''), editing.id ? 'PATCH' : 'POST', body);
+      if (!Array.isArray(res) || !res.length) throw new Error('empty');
+      editing = null;
+      await load();
+      say(body.status === '숨김' ? '저장했습니다. 사이트에는 나오지 않습니다.' : '저장했습니다. 사이트에 나옵니다.');
+      window.scrollTo(0, 0);
+    } catch (e) {
+      btn.disabled = false;
+      if (e.message !== 'login') say('저장하지 못했습니다. 적은 내용은 그대로 있으니 다시 눌러 주세요.');
+    }
   }
 
   // 통계: 취소하지 않은 참가 신청과 관심 등록·주제 제안을 셉니다
@@ -193,7 +274,12 @@
 
   $app.addEventListener('click', (e) => {
     const t = e.target.closest('[data-tab]');
-    if (t) { tab = t.dataset.tab; return draw(); }
+    if (t) {
+      if (editing && !confirm('적던 모임을 저장하지 않고 나갈까요?')) return;
+      editing = null;
+      tab = t.dataset.tab;
+      return draw();
+    }
     const b = e.target.closest('[data-do]');
     if (!b) return;
     const box = b.closest('[data-id]');
@@ -201,8 +287,16 @@
     const a = rows.find((r) => r.id === id);
     if (b.dataset.do === 'out') {
       fetch(base + '/auth/v1/logout', { method: 'POST', headers: { apikey: D.key, Authorization: 'Bearer ' + token } }).catch(() => {});
-      token = null; rows = []; pays = [];
+      token = null; rows = []; pays = []; meets = []; editing = null;
       login('로그아웃했습니다.');
+    } else if (b.dataset.do === 'mnew' || b.dataset.do === 'medit' || b.dataset.do === 'mcopy') {
+      const m = meets.find((x) => x.id === b.dataset.m);
+      editing = !m ? newMeet() : b.dataset.do === 'medit' ? { ...m } : { ...m, id: null, key: null, status: '모집', meet_date: '', start_time: '', place: '미정' };
+      draw();
+      window.scrollTo(0, 0);
+    } else if (b.dataset.do === 'mback') {
+      editing = null;
+      draw();
     } else if (b.dataset.do === 'name') {
       $app.querySelector('[name=alert]').value = 'moim-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => (n % 36).toString(36)).join('');
     } else if (b.dataset.do === 'save') {
@@ -222,6 +316,7 @@
     const kind = e.target.dataset.form;
     if (!kind) return;
     e.preventDefault();
+    if (kind === 'meet') return saveMeet(e.target);
     const f = new FormData(e.target);
     if (kind === 'alert') {
       api('/rest/v1/settings?id=eq.1', 'PATCH', { alert_topic: f.get('alert') || null })

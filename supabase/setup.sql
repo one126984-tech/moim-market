@@ -316,3 +316,58 @@ end $$;
 revoke all on function public.send_alert(text), public.check_pin(text, text),
   public.my_applications(text, text), public.my_update(text, text, uuid, text, jsonb) from public, anon, authenticated;
 grant execute on function public.my_applications(text, text), public.my_update(text, text, uuid, text, jsonb) to anon, authenticated;
+
+-- 11) 모임 개설: 관리자 화면에서 열고 고친 모임이 사이트에 나옵니다
+create table if not exists public.meetings (
+  id          uuid primary key default gen_random_uuid(),
+  key         text not null unique default 'm-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 10),
+  status      text not null default '숨김' check (status in ('모집','희망자','마감','숨김')),
+  emoji       text not null default '💬' check (length(emoji) <= 8),
+  title       text not null check (length(title) between 1 and 40),
+  descr       text not null check (length(descr) between 1 and 200),
+  area        text not null check (length(area) between 1 and 20),
+  ages        text not null check (length(ages) between 1 and 20),
+  born_from   int  not null check (born_from between 1920 and 2010),
+  born_to     int  not null check (born_to between 1920 and 2010),
+  place       text not null default '미정' check (place in ('미정','카페','대관모임공간')),
+  meet_date   date,
+  start_time  time,
+  talk        jsonb not null default '[]' check (jsonb_typeof(talk) = 'array'),
+  notes       jsonb not null default '[]' check (jsonb_typeof(notes) = 'array'),
+  ask_job     boolean not null default false,
+  sort        int not null default 0,
+  created_at  timestamptz not null default now(),
+  check (born_from <= born_to),
+  check ((meet_date is null) = (start_time is null))
+);
+alter table public.meetings enable row level security;
+revoke all on public.meetings from public, anon, authenticated;
+grant select, insert, update on public.meetings to authenticated;
+drop policy if exists admin_only on public.meetings;
+create policy admin_only on public.meetings for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+
+-- 방문자에게 보이는 목록. 숨긴 모임은 빼고, 날짜가 지난 모임은 마감으로 바꿔 일주일 뒤 내립니다
+create or replace function public.list_meetings() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'key', m.key, 'emoji', m.emoji, 'title', m.title, 'descr', m.descr, 'area', m.area, 'ages', m.ages,
+    'born_from', m.born_from, 'born_to', m.born_to, 'place', m.place, 'meet_date', m.meet_date, 'start_time', m.start_time,
+    'talk', m.talk, 'notes', m.notes, 'ask_job', m.ask_job,
+    'status', case when m.status = '모집' and m.meet_date < public.kr_today() then '마감' else m.status end)
+    order by m.sort, m.created_at desc), '[]'::jsonb)
+  from public.meetings m
+  where m.status <> '숨김' and (m.meet_date is null or m.status = '희망자' or m.meet_date >= public.kr_today() - 7)
+$$;
+revoke all on function public.list_meetings() from public, anon, authenticated;
+grant execute on function public.list_meetings() to anon, authenticated;
+
+-- 처음 한 번만: 사이트에 있던 주제를 옮깁니다. 이미 있으면 건드리지 않습니다
+insert into public.meetings (key, status, emoji, title, descr, area, ages, born_from, born_to, place, talk, notes, ask_job, sort) values
+  ('retire-1', '모집', '🌿', '은퇴 뒤 무엇을 하며 지낼까', '은퇴했거나 준비하는 분들이 하루 보내는 법과 새로 해 보고 싶은 일을 나눕니다.', '김포', '50~60대', 1957, 1977, '미정', '[{"title": "하루 보내기", "items": ["은퇴한 뒤의 하루", "혼자 있는 시간 잘 보내기"]}, {"title": "일과 배움", "items": ["다시 해 보고 싶은 일", "새로 배워 보고 싶은 것"]}, {"title": "몸과 마음", "items": ["꾸준히 하는 운동", "요즘 나를 웃게 한 일"]}, {"title": "서로 나누는 정보", "items": ["다녀 보니 좋았던 강좌", "이용해 본 지원 제도"]}]'::jsonb, '[]'::jsonb, false, 1),
+  ('alone-1', '희망자', '🏠', '혼자 사는 이야기', '혼자 지내며 좋은 점과 불편한 점, 살림 요령을 나눕니다.', '김포', '50~60대', 1957, 1977, '미정', '[{"title": "밥과 살림", "items": ["혼자 먹는 밥", "간단한 반찬과 장보기"]}, {"title": "저녁과 주말", "items": ["긴 저녁 보내기", "혼자 가기 좋은 곳"]}, {"title": "걱정되는 일", "items": ["아플 때", "집에 고장이 났을 때"]}, {"title": "서로 나누는 정보", "items": ["혼자 가기 편한 식당", "도움이 된 동네 서비스"]}]'::jsonb, '[]'::jsonb, false, 2),
+  ('parents-1', '희망자', '🤲', '부모님 돌보는 이야기', '부모님을 돌보는 분들이 힘든 점과 도움이 된 정보를 나눕니다.', '김포', '50~60대', 1957, 1977, '미정', '[{"title": "돌보는 하루", "items": ["돌보며 힘든 점", "고마웠던 순간"]}, {"title": "가족과 나누기", "items": ["형제끼리 역할 나누기", "부모님과 이야기하는 법"]}, {"title": "나를 챙기기", "items": ["잠깐 쉬는 법", "내 몸 돌보기"]}, {"title": "서로 나누는 정보", "items": ["이용해 본 돌봄 서비스", "집 안을 안전하게 바꾼 경험"]}]'::jsonb, '[]'::jsonb, false, 3),
+  ('work-1', '희망자', '🧰', '같은 업종 이야기', '가게, 운전, 돌봄처럼 같은 일을 하는 분들이 경험과 요령을 나눕니다.', '김포', '50~60대', 1957, 1977, '미정', '[{"title": "요즘 일 이야기", "items": ["요즘 달라진 점", "보람 있던 일"]}, {"title": "사람 대하기", "items": ["어려운 손님을 만났을 때", "함께 일하는 사람들"]}, {"title": "쉬는 법", "items": ["쉬는 날 보내기", "몸이 덜 힘든 요령"]}, {"title": "서로 나누는 정보", "items": ["일하며 알게 된 요령", "도움이 된 교육과 제도"]}]'::jsonb, '["가격을 함께 정하는 이야기나 사람 빼가기를 하지 않습니다."]'::jsonb, true, 4),
+  ('fun-1', '희망자', '🎈', '재미있게 사는 법', '취미, 나들이, 배우는 즐거움처럼 요즘 사는 재미를 나눕니다.', '김포', '50~60대', 1957, 1977, '미정', '[{"title": "취미", "items": ["요즘 빠져 있는 것", "다시 해 보고 싶은 취미"]}, {"title": "나들이", "items": ["가 보고 싶은 곳", "다녀와서 좋았던 곳"]}, {"title": "노래와 추억", "items": ["내 인생의 노래 한 곡", "젊은 날 즐겨 듣던 음악"]}, {"title": "서로 나누는 정보", "items": ["돈이 적게 드는 취미", "가까운 볼거리"]}]'::jsonb, '[]'::jsonb, false, 5),
+  ('prepare-1', '희망자', '🌱', '노후, 지금 무엇을 준비할까', '노후를 미리 준비하려는 40~50대가 일, 건강, 집, 사람 이야기를 나눕니다.', '김포', '40~50대', 1967, 1987, '미정', '[{"title": "일", "items": ["언제까지 일하고 싶은지", "은퇴 뒤에 해 보고 싶은 일"]}, {"title": "건강과 집", "items": ["지금 챙기는 건강 습관", "나이 들어 살고 싶은 곳"]}, {"title": "사람", "items": ["부부, 자녀, 친구와의 거리", "혼자가 될 때를 위한 준비"]}, {"title": "서로 나누는 정보", "items": ["미리 해 보니 좋았던 준비", "도움이 된 강좌와 제도"]}]'::jsonb, '["서로의 경험을 나누는 자리입니다. 투자, 연금, 보험 상담을 하지 않습니다.", "보험과 투자 상품을 권하거나 명함을 돌리지 않습니다. 지키지 않으면 바로 퇴장입니다."]'::jsonb, false, 6)
+on conflict (key) do nothing;

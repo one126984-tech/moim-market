@@ -1362,10 +1362,6 @@ h3:focus, .life-result:focus { outline: none; }
 
 /* 장소와 시간 · 신청 창에서 여러 개 고르기 */
 .place-card p { margin: 0; color: var(--c-soil-soft); word-break: keep-all; }
-.time-chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.time-chips li { padding: 16px 18px; border-radius: 16px; background: var(--c-pine-mist); font-weight: 700; text-align: center; word-break: keep-all; }
-@media (max-width: 900px) { .time-chips { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 420px) { .time-chips { grid-template-columns: 1fr; } }
 .fee-box { margin-top: 32px; padding: 24px 28px; border-radius: 20px; background: var(--c-peach); }
 .fee-box h3 { font-family: 'Gowun Batang', serif; font-size: 1.4rem; margin: 0 0 6px; }
 .fee-box p { margin: 0; word-break: keep-all; }

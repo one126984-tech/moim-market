@@ -32,16 +32,35 @@
   const TIMES = CFG.times || [];
   const PLACES = CFG.places || [];
   const ANY = CFG.placeAny || '어디든 좋아요';
-  const EVENTS = (CFG.events || []).map((ev) => {
+  const build = (list) => list.map((ev) => {
     const room = (CFG.rooms || {})[ev.room] || {};
     return {
       ...CFG.common, ...room, ...ev,
       askTime: !ev.time, askPlace: !room.place,   // 아직 정하지 않은 것만 신청 창에서 묻습니다
-      time: ev.time || TIMES.join(', ') + ' 가운데 고름 (90분)',
+      time: ev.time || '신청할 때 참석 가능한 시간을 고릅니다 (90분)',
       tags: [room.tag].filter(Boolean),
       notes: [...(ev.notes || []), ...(room.notes || [])]
     };
   });
+  // 저장 기능을 켜면 관리자 화면에서 개설한 모임을 불러오고, 불러오지 못하면 config.js 의 모임을 보여 줍니다
+  let EVENTS = build(CFG.events || []);
+  const noSeats = () => ({ 남자: { 신청: 0, 입금: 0 }, 여자: { 신청: 0, 입금: 0 } });
+  const clock = (min) => (min < 720 ? '오전 ' : '오후 ') + (Math.floor(min / 60) % 12 || 12) + '시' + (min % 60 ? ' ' + (min % 60) + '분' : '');
+  function fromDb(m) {
+    const waiting = m.status === '희망자';
+    const d = !waiting && m.meet_date ? new Date(m.meet_date + 'T00:00:00') : null;
+    const t = d && m.start_time ? m.start_time.split(':') : null;
+    const from = t ? +t[0] * 60 + +t[1] : 0;
+    return {
+      key: m.key, emoji: m.emoji, title: m.title, desc: m.descr, area: m.area, ages: [m.ages], born: m.born_from + '~' + m.born_to + '년생',
+      waiting, closed: m.status === '마감', room: waiting ? '미정' : m.place,
+      date: d ? (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + '일월화수목금토'[d.getDay()] + '요일'
+        : waiting ? '같은 주제에 희망자가 모이면 정합니다' : '가장 많이 고른 시간부터 정합니다',
+      time: t ? clock(from) + '~' + ((from < 720) === (from + 90 < 720) ? clock(from + 90).slice(3) : clock(from + 90)) : '',
+      talk: m.talk || [], notes: m.notes || [], askJob: m.ask_job, seats: noSeats(), seatsDate: ''
+    };
+  }
+  const findEvent = (ref) => EVENTS.find((e) => e.key && e.key === ref) || EVENTS.find((e) => e.title === ref);
   // 모집 중인 모임은 제목 앞에 지역을 붙입니다. 희망자를 받는 주제는 아직 지역이 없습니다
   const fullTitle = (ev) => (!ev.waiting && ev.area ? '[' + ev.area + '] ' : '') + ev.title;
   const BIZ = CFG.business || {};
@@ -221,7 +240,7 @@
   function checkPicks(root, get, askTime) {
     if (askTime && !get('slot') && !get('when')) {
       root.querySelector('[name=slot]').focus();
-      toast('나올 수 있는 시간을 하나 이상 골라 주세요.');
+      toast('참석 가능한 시간을 하나 이상 골라 주세요.');
       return false;
     }
     return true;
@@ -249,13 +268,15 @@
     let seats = null;   // 성별을 고르는 모임
     let years = null;   // 출생연도를 고르는 모임
     let picked2 = null; // 참가 신청하는 모임
-    const picked = EVENTS.find((e) => e.title === topic) || {};
+    const picked = findEvent(topic) || {};
+    if (picked.title) topic = picked.title;
     const note = picked.applyNote;
     const wish = kind === 'suggest' || kind === 'interest';
     const job = wish && picked.askJob;
     if (k.rules) {
       const open = EVENTS.filter((e) => !e.closed && !e.waiting && !isFull(e));
-      const ev = open.find((e) => e.title === topic) || open[0];
+      if (!preset && open.length > 1) return openChoose(open);
+      const ev = open.find((e) => e === picked) || open[0];
       if (!ev) return openApply('interest', '다음 모임');
       topic = ev.title;
       picked2 = ev;
@@ -280,9 +301,9 @@
           ? '<p class="picked">신청 모임<strong>' + esc(fullTitle(picked2)) + '</strong></p><input type="hidden" name="topic" value="' + esc(topic) + '">'
           : field('topic', kind === 'lead' ? '이끌고 싶은 모임' : kind === 'suggest' ? '나누고 싶은 이야기' : '하고 싶은 모임', kind === 'suggest' ? '예: 텃밭 가꾸기, 손주 돌보기' : '예: 혼자 사는 이야기', true, 'maxlength="60" value="' + esc(topic) + '"')) +
         (job ? field('job', '하시는 일', '예: 식당, 화물 운전', true, 'maxlength="40"') : '') +
-        (ask ? pick('region', '모임에 나오실 지역', [...AREAS, FAR]) +
+        (ask ? pick('region', '모임에 나오실 지역', [...new Set([picked2 && picked2.area, ...AREAS, FAR].filter(Boolean))]) +
           '<div data-far hidden>' + field('far', '어느 지역인가요?', '예: 인천 서구, 부산 해운대구', true, 'maxlength="30" disabled') + '</div>' : '') +
-        (askTime ? pickMany('slot', '나올 수 있는 시간 (여러 개 고를 수 있습니다)', TIMES) +
+        (askTime ? pickMany('slot', '참석 가능한 시간 (여러 개 고를 수 있습니다)', TIMES) +
           '<p class="field-help">가장 많이 고르신 시간부터 엽니다. 모임은 90분입니다.</p>' : '') +
         (askPlace ? placeBlock() : '') +
         field('name', '이름 또는 별명', '', true, 'maxlength="20" autocomplete="name"') +
@@ -326,7 +347,7 @@
         };
         $region?.addEventListener('change', () => {
           // 모집 중인 지역이 아니면 같은 주제의 희망자 접수로 바꿉니다
-          if (picked2 && $region.value && $region.value !== picked2.area) return openApply('interest', topic, $region.value);
+          if (picked2 && $region.value && $region.value !== picked2.area) return openApply('interest', picked2.key || topic, $region.value);
           showFar();
         });
         if ($region && region) { $region.value = region; showFar(); }
@@ -344,7 +365,7 @@
           if (DB && ask && /^(\d)\1{3}$|^1234$/.test(get('pin'))) return toast('1234나 같은 숫자 네 개는 남이 맞히기 쉽습니다. 다른 숫자로 정해 주세요.');
           const lines = [
             '[모임마켓 ' + k.title + ']',
-            ...[['내용', 'topic'], ['하는 일', 'job'], ['지역', 'region'], ['나올 수 있는 시간', 'slot'], ['원하는 장소', 'place'], ['이름', 'name'],
+            ...[['내용', 'topic'], ['하는 일', 'job'], ['지역', 'region'], ['참석 가능한 시간', 'slot'], ['원하는 장소', 'place'], ['이름', 'name'],
               ['전화', 'phone'], ['출생연도', 'born'], ['연령대', 'age'], ['성별', 'gender'], [askTime ? '다른 편한 시간' : '편한 시간', 'when']]
               .filter((r) => get(r[1])).map((r) => r[0] + ': ' + get(r[1])),
             '만 19세 이상, 개인정보 수집 동의함' + (k.rules ? ', 모임 약속·환불 안내 동의함' : '')
@@ -361,6 +382,14 @@
         });
       }
     );
+  }
+
+  // 모집 중인 모임이 여럿이면 먼저 고르게 합니다
+  function openChoose(open) {
+    openModal('<h3>어느 모임에 신청하시겠어요?</h3>' + open.map((ev) =>
+      '<button type="button" class="btn-secondary btn-block event-more" data-pick="' + esc(ev.key || ev.title) + '">' + esc(fullTitle(ev)) + '</button>').join(''), (root) => {
+      root.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => openApply('meet', b.dataset.pick)));
+    });
   }
 
   function openDone(k, mine) {
@@ -440,16 +469,18 @@
   const applyBtn = (ev) => ev.closed || isFull(ev)
     ? '<button type="button" class="btn-primary btn-block" disabled>모집 마감</button>'
     : ev.waiting
-    ? '<button type="button" class="btn-primary btn-block" data-apply="interest" data-topic="' + esc(ev.title) + '">열리면 연락받기</button>'
-    : '<button type="button" class="btn-primary btn-block" data-apply="meet" data-topic="' + esc(ev.title) + '">참가 신청하기</button>';
+    ? '<button type="button" class="btn-primary btn-block" data-apply="interest" data-topic="' + esc(ev.key || ev.title) + '">열리면 연락받기</button>'
+    : '<button type="button" class="btn-primary btn-block" data-apply="meet" data-topic="' + esc(ev.key || ev.title) + '">참가 신청하기</button>';
 
   // 첫 화면: 장소마다 좋은 점과 아쉬운 점
   const $places = document.getElementById('place-grid');
   if ($places) $places.innerHTML = PLACES.map((p) => '<article class="place-card"><h3>' + esc(p.emoji + ' ' + p.name) + '</h3><p>' + esc(p.desc) + '</p>' + points(p) + '</article>').join('');
 
+  const linkTo = (ev) => './meeting.html?' + (ev.key ? 'm=' + encodeURIComponent(ev.key) : 'no=' + (EVENTS.indexOf(ev) + 1));
+
   function renderEvents() {
   // 첫 화면: 모집 중인 주제는 크게, 희망자를 받는 주제는 작게 보여 줍니다
-  const moreLink = (ev, cls) => '<a class="' + cls + '" href="./meeting.html?no=' + (EVENTS.indexOf(ev) + 1) + '">자세히 보기</a>';
+  const moreLink = (ev, cls) => '<a class="' + cls + '" href="' + linkTo(ev) + '">자세히 보기</a>';
   const $events = document.getElementById('event-grid');
   if ($events) {
     const open = EVENTS.filter((ev) => !ev.waiting);
@@ -470,7 +501,7 @@
     $topics.innerHTML = EVENTS.filter((ev) => ev.waiting).map((ev) =>
       '<article class="topic-card"><span class="topic-emoji" aria-hidden="true">' + esc(ev.emoji) + '</span>' +
         '<h3>' + esc(ev.title) + '</h3><p class="topic-age">' + esc(ageText(ev)) + '</p><p>' + esc(ev.desc) + '</p>' +
-        '<div class="topic-actions"><button type="button" class="btn-primary btn-sm" data-apply="interest" data-topic="' + esc(ev.title) + '">열리면 연락받기</button>' +
+        '<div class="topic-actions"><button type="button" class="btn-primary btn-sm" data-apply="interest" data-topic="' + esc(ev.key || ev.title) + '">열리면 연락받기</button>' +
         moreLink(ev, 'topic-more') + '</div></article>').join('') +
       '<article class="topic-card is-new"><span class="topic-emoji" aria-hidden="true">✏️</span><h3>다른 주제 제안하기</h3>' +
         '<p>나누고 싶은 이야기를 알려 주세요. 정당, 정치, 종교는 받지 않습니다.</p>' +
@@ -479,15 +510,17 @@
 
   const $detail = document.getElementById('meeting-detail');
   if ($detail) {
-    const no = parseInt(new URLSearchParams(location.search).get('no'), 10) || 1;
-    const ev = EVENTS[no - 1] || EVENTS[0];
+    const q = new URLSearchParams(location.search);
+    const old = (CFG.events || [])[(parseInt(q.get('no'), 10) || 0) - 1];   // 예전 주소(?no=1)도 그대로 열립니다
+    const ref = q.get('m') || (old && old.key);
+    const ev = ref ? findEvent(ref) : EVENTS.find((e) => !e.waiting && !e.closed) || EVENTS[0];
     const place = (ev && ev.place) || '모임 장소';
     const steps = (ev && ev.steps) || [
       ['10분', '인사', '모임 약속을 안내하고, 제비뽑기로 자리를 정합니다. 반장도 정합니다.'],
       ['70분', '대화', '반장이 순서를 챙기고, 돌아가며 이야기합니다. 중간에 원하는 분만 병뚜껑 튕기기나 생수병 세우기 같은 가벼운 놀이를 할 수 있습니다.'],
       ['10분', '마무리', '한마디씩 나눕니다. 끝나면 여성분이 먼저, 남성분은 10분쯤 뒤에 나갑니다.']
     ];
-    $detail.innerHTML = !ev ? '<h1 class="section-title">다음 모임을 준비하고 있습니다</h1>' :
+    $detail.innerHTML = !ev ? '<h1 class="section-title">지금은 볼 수 없는 모임입니다</h1><p class="section-sub">끝났거나 잠시 내린 모임입니다.</p><a class="btn-primary" href="./index.html#meet">다른 모임 보기</a>' :
       tagList(ev) +
       '<h1 class="section-title">' + esc(fullTitle(ev)) + '</h1>' +
       '<p class="section-sub">' + esc(ev.desc) + '</p>' +
@@ -539,18 +572,29 @@
         '<li>정확한 장소는 안전을 위해 사이트에 공개하지 않습니다.</li>' +
         '<li>술은 마시지 않습니다. <a href="./rules.html">모임 약속 보기</a></li>' +
       '</ul>' +
-      (EVENTS.length > 1 ? '<h2 class="detail-h">다른 주제도 있습니다</h2>' + EVENTS.map((o, i) => o === ev ? '' :
-        '<a class="other-event" href="./meeting.html?no=' + (i + 1) + '"><span aria-hidden="true">' + esc(o.emoji) + '</span>' +
-        '<span><strong>' + esc(fullTitle(o)) + '</strong>' + (o.waiting ? '희망자 접수 중' : esc(o.time)) + '</span></a>').join('') : '');
+      (EVENTS.length > 1 ? '<h2 class="detail-h">다른 주제도 있습니다</h2>' + EVENTS.map((o) => o === ev ? '' :
+        '<a class="other-event" href="' + linkTo(o) + '"><span aria-hidden="true">' + esc(o.emoji) + '</span>' +
+        '<span><strong>' + esc(fullTitle(o)) + '</strong>' + (o.waiting ? '희망자 접수 중' : o.closed ? '모집 마감' : esc(o.askTime ? '모집 중' : o.date + ' ' + o.time)) + '</span></a>').join('') : '');
   }
 
   }
-  renderEvents();
-  // 저장 기능을 켜면 운영자가 확인한 신청 인원을 불러와 다시 그립니다
-  if (DB && (document.getElementById('event-grid') || document.getElementById('meeting-detail'))) {
-    EVENTS.forEach((ev) => { ev.seats = { 남자: { 신청: 0, 입금: 0 }, 여자: { 신청: 0, 입금: 0 } }; });
-    renderEvents();
-    rpc('seat_counts').then((rows) => {
+  // 저장 기능을 켜면 개설한 모임을 먼저 불러오고, 이어서 운영자가 확인한 신청 인원을 불러옵니다
+  let ready = Promise.resolve();
+  if (!DB) renderEvents();
+  else {
+    const $spot = document.getElementById('event-grid') || document.getElementById('meeting-detail');
+    if ($spot) $spot.innerHTML = '<p class="empty-note">모임을 불러오고 있습니다.</p>';
+    EVENTS.forEach((ev) => { ev.seats = noSeats(); });
+    let shown = false;
+    const show = () => {
+      renderEvents();
+      if (!shown && $spot && location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+      shown = true;
+    };
+    const loading = rpc('list_meetings').then((list) => { EVENTS = build(list.map(fromDb)); }).catch(() => {});
+    ready = Promise.race([loading, new Promise((ok) => setTimeout(ok, 5000))]);
+    ready.then(show);
+    if ($spot) loading.then(() => rpc('seat_counts')).then((rows) => {
       const d = new Date();
       rows.forEach((r) => {
         const ev = EVENTS.find((e) => e.key && e.key === r.event_key);
@@ -558,7 +602,7 @@
         ev.seats[r.gender] = { 신청: r.applied, 입금: r.paid };
         ev.seatsDate = (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
       });
-      renderEvents();
+      show();
     }).catch(() => { /* 불러오지 못하면 인원을 보여 주지 않습니다 */ });
   }
 
@@ -567,7 +611,7 @@
     const el = e.target.closest('[data-apply]');
     if (!el) return;
     e.preventDefault();
-    openApply(el.dataset.apply, el.dataset.topic || '');
+    ready.then(() => openApply(el.dataset.apply, el.dataset.topic || ''));
   });
 
   // ──────────────────────────────────────────────
@@ -711,7 +755,7 @@
     }
     function openChange(a) {
       openModal('<h3>시간·장소 바꾸기</h3><p class="modal-sub">' + esc(a.topic) + '</p><form id="my-form">' +
-        pickMany('slot', '나올 수 있는 시간 (여러 개 고를 수 있습니다)', TIMES) +
+        pickMany('slot', '참석 가능한 시간 (여러 개 고를 수 있습니다)', TIMES) +
         field('when', '위에 없는 편한 시간', '예: 평일 저녁 7시', false) + placeBlock(a.place) +
         '<button type="submit" class="btn-primary btn-block">저장하기</button></form>', (root) => {
         const has = (v, t) => (v || '').split(', ').includes(t);
